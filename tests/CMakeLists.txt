@@ -34,3 +34,4 @@ set_tests_properties(tst_platform_stub PROPERTIES LABELS fast TIMEOUT 120
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 waffle_add_test(tst_config)
 waffle_add_test(tst_casual)
+waffle_add_test(tst_loading)

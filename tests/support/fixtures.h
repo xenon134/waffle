@@ -61,6 +61,18 @@ inline QString solidPng(const QString &dir, int width, int height,
     return path;
 }
 
+// Solid-color JPEG of an arbitrary size.
+inline QString solidJpeg(const QString &dir, int width, int height,
+                         const QColor &color = QColor(Qt::darkGreen),
+                         const QString &name = QStringLiteral("solid.jpg"))
+{
+    QImage image(width, height, QImage::Format_RGB32);
+    image.fill(color);
+    const QString path = QDir(dir).filePath(name);
+    image.save(path, "JPEG");
+    return path;
+}
+
 inline QString oneByOnePng(const QString &dir) { return solidPng(dir, 1, 1, Qt::magenta, QStringLiteral("one.png")); }
 inline QString widePng(const QString &dir) { return solidPng(dir, 4000, 1, Qt::darkGray, QStringLiteral("wide.png")); }
 inline QString tallPng(const QString &dir) { return solidPng(dir, 1, 400, Qt::darkYellow, QStringLiteral("tall.png")); }
