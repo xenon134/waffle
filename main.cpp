@@ -95,7 +95,7 @@ public:
         scrollArea->viewport()->installEventFilter(this);
         mainLayout->addWidget(scrollArea);
 
-        auto *bottomBar = new QWidget;
+        bottomBar = new QWidget;
         bottomBar->setFixedHeight(50);
         bottomBar->setStyleSheet("background-color: #EEF3FA; color: white;");
         auto *bottomLayout = new QHBoxLayout(bottomBar);
@@ -509,6 +509,11 @@ public:
     }
 
 protected:
+    void changeEvent(QEvent *event) override {
+        QWidget::changeEvent(event);
+        if (event->type() == QEvent::WindowStateChange) updateFullscreenUi();
+    }
+
     void keyPressEvent(QKeyEvent *event) override {
         if (event->key() == Qt::Key_Left) {
             previousImage();
@@ -630,6 +635,17 @@ protected:
     }
 
 private:
+    // Fullscreen mode: hide everything except the image. No panels, no
+    // frames around it. Leaving fullscreen restores the bottom bar and the
+    // usual border. Triggered by anything that changes the window state
+    // (F11, OS/window-manager fullscreen, window menu, ...).
+    void updateFullscreenUi() {
+        const bool fullscreen = isFullScreen();
+        if (bottomBar) bottomBar->setVisible(!fullscreen);
+        if (scrollArea) scrollArea->setFrameShape(fullscreen ? QFrame::NoFrame : QFrame::StyledPanel);
+        if (zoomState == ZoomState::Fit) updateImage();
+    }
+
     void zoomOffset(int direction, QPoint mousePos) {
         if (originalPixmap.isNull()) return;
         // 1. Determine old zoom
@@ -752,6 +768,7 @@ private:
 
     QLabel *imageLabel;
     QScrollArea *scrollArea;
+    QWidget *bottomBar;
     QLabel *infoLabelLeft;
     QLabel *infoLabelRight;
     QPixmap originalPixmap;
