@@ -37,3 +37,8 @@ waffle_add_test(tst_casual)
 waffle_add_test(tst_loading)
 waffle_add_test(tst_navigation)
 waffle_add_test(tst_actions)
+waffle_add_test(tst_zoom)
+waffle_add_test(tst_smoke_process)
+add_dependencies(tst_smoke_process waffle)
+set_tests_properties(tst_smoke_process PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;WAFFLE_TESTFILES_DIR=${CMAKE_SOURCE_DIR}/testfiles;WAFFLE_BINARY=$<TARGET_FILE:waffle>")
