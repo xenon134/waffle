@@ -13,13 +13,7 @@ int main(int argc, char *argv[])
     ImageViewer viewer;
 
     // Determine config file path
-    QString configPath;
-    const char* envConfig = getenv("WaffleImager_config");
-    if (envConfig) {
-        configPath = QString::fromLocal8Bit(envConfig);
-    } else {
-        configPath = QCoreApplication::applicationDirPath() + "/config.ini";
-    }
+    const QString configPath = resolveConfigPath();
 
     viewer.setConfigPath(configPath);
 

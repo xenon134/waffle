@@ -2,10 +2,21 @@
 
 #include "imagelist.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
 
 #include <algorithm>
+#include <cstdlib>
+
+QString resolveConfigPath()
+{
+    const char* envConfig = getenv("WaffleImager_config");
+    if (envConfig) {
+        return QString::fromLocal8Bit(envConfig);
+    }
+    return QCoreApplication::applicationDirPath() + "/config.ini";
+}
 
 QStringList resolveStartupImages(const QStringList &args)
 {
