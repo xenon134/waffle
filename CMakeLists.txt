@@ -18,6 +18,35 @@ endif()
 
 set(CMAKE_AUTOMOC ON)
 
-add_executable(waffle WIN32 main.cpp platform.cpp platform.h)
+option(WAFFLE_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+if(WAFFLE_SANITIZE AND NOT MSVC)
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    add_link_options(-fsanitize=address,undefined)
+endif()
 
-target_link_libraries(waffle PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
+option(WAFFLE_COVERAGE "Build with gcov coverage instrumentation" OFF)
+if(WAFFLE_COVERAGE AND NOT MSVC)
+    add_compile_options(--coverage -O0 -g)
+    add_link_options(--coverage)
+endif()
+
+# The application logic lives in waffle_core so that the test executables can
+# link it; the waffle executable keeps only main().
+add_library(waffle_core STATIC
+    platform.cpp platform.h
+    imageviewer.cpp imageviewer.h
+    imagelist.cpp imagelist.h
+    startup.cpp startup.h
+)
+target_include_directories(waffle_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(waffle_core PUBLIC Qt${QT_VERSION_MAJOR}::Widgets)
+
+add_executable(waffle WIN32 main.cpp)
+target_link_libraries(waffle PRIVATE waffle_core)
+
+option(WAFFLE_BUILD_TESTS "Build the test suites" ON)
+if(WAFFLE_BUILD_TESTS)
+    enable_testing()
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+    add_subdirectory(tests)
+endif()
