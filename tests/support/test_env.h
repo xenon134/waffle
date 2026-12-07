@@ -57,6 +57,18 @@ public:
     explicit ScopedEnvUnset(const char *name) : EnvironmentRestorer(name) { unset(); }
 };
 
+// Restores the working directory on scope exit.
+class ScopedCurrentDir {
+public:
+    explicit ScopedCurrentDir(const QString &dir) : m_old(QDir::currentPath()) { QDir::setCurrent(dir); }
+    ~ScopedCurrentDir() { QDir::setCurrent(m_old); }
+    ScopedCurrentDir(const ScopedCurrentDir &) = delete;
+    ScopedCurrentDir &operator=(const ScopedCurrentDir &) = delete;
+
+private:
+    QString m_old;
+};
+
 class WaffleTestEnvironment {
 public:
     WaffleTestEnvironment()

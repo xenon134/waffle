@@ -72,6 +72,18 @@ public:
     int callCount() const { return calls().size(); }
     void clearLog() { QFile::remove(logPath()); }
 
+    // Cross-tool call order: every fake in the same bin directory appends its
+    // name to <binDir>/call_order.log, so tests can assert "gio" before "trash-put".
+    static QStringList callOrder(const QString &binDir)
+    {
+        QStringList order;
+        QFile file(QDir(binDir).filePath(QStringLiteral("call_order.log")));
+        if (!file.open(QIODevice::ReadOnly)) return order;
+        for (const QByteArray &line : file.readAll().split('\n'))
+            if (!line.isEmpty()) order << QString::fromUtf8(line);
+        return order;
+    }
+
 private:
     static QString shellQuote(const QString &value)
     {
@@ -94,6 +106,9 @@ private:
         QString script = "#!/bin/sh\n";
         script += QString("LOG=%1\n").arg(shellQuote(m_logPath));
         script += "{\n  printf '%s\\0' \"$@\"\n  printf '@@END@@\\n'\n} >> \"$LOG\"\n";
+        script += QString("printf '%s\\n' %1 >> %2\n")
+                      .arg(shellQuote(m_name))
+                      .arg(shellQuote(QDir(m_binDir).filePath(QStringLiteral("call_order.log"))));
         if (m_sleepSeconds > 0) script += QString("/bin/sleep %1\n").arg(m_sleepSeconds);
         if (!m_stderr.isEmpty())
             script += QString("printf '%%s\\n' %1 >&2\n").arg(shellQuote(QString::fromUtf8(m_stderr)));
