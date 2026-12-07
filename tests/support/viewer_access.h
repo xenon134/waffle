@@ -19,6 +19,8 @@ struct ViewerTestAccess {
     static bool isCasualMode(const ImageViewer &v) { return v.isCasualMode; }
     static QPixmap originalPixmap(const ImageViewer &v) { return v.originalPixmap; }
     static QLabel *imageLabel(const ImageViewer &v) { return v.imageLabel; }
+    static QLabel *leftLabel(const ImageViewer &v) { return v.infoLabelLeft; }
+    static QLabel *rightLabel(const ImageViewer &v) { return v.infoLabelRight; }
     static QScrollArea *scrollArea(const ImageViewer &v) { return v.scrollArea; }
     static QWidget *bottomBar(const ImageViewer &v) { return v.bottomBar; }
     static ImageViewer::ZoomState zoomState(const ImageViewer &v) { return v.zoomState; }
@@ -35,4 +37,5 @@ struct ViewerTestAccess {
     static void deleteImage(ImageViewer &v) { v.deleteImage(); }
     static void zoomOffset(ImageViewer &v, int direction, QPoint pos) { v.zoomOffset(direction, pos); }
     static void updateImage(ImageViewer &v) { v.updateImage(); }
+    static void updateInfoDisplay(ImageViewer &v) { v.updateInfoDisplay(); }
 };

@@ -69,6 +69,7 @@ private slots:
 
     void contextMenuInventory();
     void contextMenuReload();
+    void contextMenuOpenFileLocation();
     void contextMenuEscapeDoesNothing();
 };
 
@@ -319,6 +320,26 @@ void TestNavigation::contextMenuReload()
                             ViewerTestAccess::scrollArea(viewer)->viewport()->mapToGlobal(QPoint(10, 10)));
     QApplication::sendEvent(ViewerTestAccess::scrollArea(viewer)->viewport(), &event);
     QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("Reloaded!"));
+}
+
+void TestNavigation::contextMenuOpenFileLocation()
+{
+    QTemporaryDir bin;
+    QVERIFY(bin.isValid());
+    FakeTool dbus(bin.path(), "dbus-send");
+    TestPath path(bin.path());
+
+    ImageViewer viewer;
+    viewer.setConfigPath(makeConfig());
+    viewer.loadImages({Fixtures::quadrantPng(waffleTestEnvironment().tempPath())});
+    viewer.show();
+    QCoreApplication::processEvents();
+
+    UiDriver::autoPickMenu(QStringLiteral("Open file location"));
+    QContextMenuEvent event(QContextMenuEvent::Mouse, QPoint(10, 10),
+                            ViewerTestAccess::scrollArea(viewer)->viewport()->mapToGlobal(QPoint(10, 10)));
+    QApplication::sendEvent(ViewerTestAccess::scrollArea(viewer)->viewport(), &event);
+    QCOMPARE(dbus.callCount(), 1);
 }
 
 void TestNavigation::contextMenuEscapeDoesNothing()

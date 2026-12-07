@@ -35,6 +35,8 @@ set_tests_properties(tst_platform_stub PROPERTIES LABELS fast TIMEOUT 120
 waffle_add_test(tst_config)
 waffle_add_test(tst_casual)
 waffle_add_test(tst_loading)
+# The real-files smoke rows use real ImageMagick when available; they skip otherwise.
+set_tests_properties(tst_loading PROPERTIES LABELS "fast;integration")
 waffle_add_test(tst_navigation)
 waffle_add_test(tst_actions)
 waffle_add_test(tst_zoom)
@@ -42,3 +44,4 @@ waffle_add_test(tst_smoke_process)
 add_dependencies(tst_smoke_process waffle)
 set_tests_properties(tst_smoke_process PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;WAFFLE_TESTFILES_DIR=${CMAKE_SOURCE_DIR}/testfiles;WAFFLE_BINARY=$<TARGET_FILE:waffle>")
+waffle_add_test(tst_quirks)

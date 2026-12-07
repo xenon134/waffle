@@ -69,6 +69,7 @@ private slots:
 
     // empty viewer
     void noImageNoCrash();
+    void infoDisplayClearsWithoutImage();
 
     // resize/show refit
     void resizeRefitsOnlyInFit();
@@ -385,6 +386,18 @@ void TestZoom::noImageNoCrash()
     for (const Qt::Key key : {Qt::Key_Plus, Qt::Key_Minus, Qt::Key_1})
         QTest::keyClick(&viewer, key);
     QVERIFY(true); // reaching this line without a crash is the assertion
+}
+
+void TestZoom::infoDisplayClearsWithoutImage()
+{
+    // Defensive branch of updateInfoDisplay: no pixmap -> both labels cleared.
+    ImageViewer viewer;
+    viewer.setConfigPath(makeConfig());
+    ViewerTestAccess::leftLabel(viewer)->setText("left");
+    ViewerTestAccess::rightLabel(viewer)->setText("right");
+    ViewerTestAccess::updateInfoDisplay(viewer);
+    QCOMPARE(ViewerTestAccess::leftText(viewer), QString());
+    QCOMPARE(ViewerTestAccess::statusText(viewer), QString());
 }
 
 // --------------------------------------------------------------- resize/show
