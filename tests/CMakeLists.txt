@@ -35,3 +35,5 @@ set_tests_properties(tst_platform_stub PROPERTIES LABELS fast TIMEOUT 120
 waffle_add_test(tst_config)
 waffle_add_test(tst_casual)
 waffle_add_test(tst_loading)
+waffle_add_test(tst_navigation)
+waffle_add_test(tst_actions)
