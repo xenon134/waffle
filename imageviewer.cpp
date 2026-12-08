@@ -1,6 +1,7 @@
 #include "imageviewer.h"
 
 #include "casualhistory.h"
+#include "imageloader.h"
 
 #include <QLoggingCategory>
 
@@ -163,46 +164,12 @@ void ImageViewer::startCasualBrowsing()
 }
 
 void ImageViewer::loadImage(const QString &fileName) {
-    QFileInfo fi(fileName);
+    const LoadResult result = ImageLoader::load(fileName, config);
 
-    // Determine whether the file needs proxy conversion via ImageMagick
-    QString ext = fi.suffix().toLower();
-    static const QSet<QString> proxyExts = { "heic", "heif", "avif", "jp2", "j2k", "jpx" };
-
-    QString targetLoadPath = fileName;
-    if (proxyExts.contains(ext)) {
-        QFile file(fileName);
-        if (!file.open(QIODevice::ReadOnly)) {
-            imageLabel->setText("Failed to open file: " + fi.fileName());
-            return;
-        }
-
-        QCryptographicHash hash(QCryptographicHash::Md5);
-        while (!file.atEnd()) {
-            QByteArray chunk = file.read(WaffleConstants::HashChunkSize);
-            hash.addData(chunk);
-        }
-        QString hex = hash.result().toHex();
-
-        QString tempDir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
-        QDir().mkpath(tempDir);
-        QString tempPath = QDir(tempDir).filePath(hex + ".png");
-
-        if (!QFileInfo::exists(tempPath)) {
-            const QString magickPath = config.magickPath();
-            int rc = QProcess::execute(magickPath, QStringList() << fileName << tempPath);
-            if (rc != 0) {
-                imageLabel->setText(QString("Failed to convert %1 (check that ImageMagick is installed, or set magickPath in config.ini)").arg(fi.fileName()));
-                return;
-            }
-        }
-
-        targetLoadPath = tempPath;
-    }
-
-    if (originalPixmap.load(targetLoadPath)) {
+    if (result.error.isEmpty()) {
+        originalPixmap = result.pixmap;
         // Use the original filename for UI metadata, but pixels come from the converted PNG when necessary
-        setWindowTitle(fi.fileName() + " - Waffle");
+        setWindowTitle(QFileInfo(fileName).fileName() + " - Waffle");
         setZoomState(ZoomState::Fit);
 
         if (isCasualMode) {
@@ -210,7 +177,12 @@ void ImageViewer::loadImage(const QString &fileName) {
             if (!status.isEmpty()) setStatus(status);
         }
     } else {
-        imageLabel->setText("Failed to load image: " + fi.fileName());
+        // Q09: an open/convert failure leaves the previous pixmap untouched,
+        // a decode failure nulls it exactly like QPixmap::load did.
+        if (result.status == LoadResult::Status::DecodeFailed) {
+            originalPixmap = result.pixmap;
+        }
+        imageLabel->setText(result.error);
     }
 }
 

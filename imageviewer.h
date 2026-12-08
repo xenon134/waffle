@@ -52,7 +52,6 @@ inline constexpr int DefaultWindowHeight = 600;
 inline constexpr int BottomBarHeight = 50;
 inline constexpr double ZoomStep = 1.08383;
 inline constexpr double FastTransformZoom = 4.0;
-inline constexpr int HashChunkSize = 8192;
 inline const QString BackgroundStyle = QStringLiteral("background-color: #eef3fa; color: black;");
 inline const QString BottomBarStyle = QStringLiteral("background-color: #EEF3FA; color: white;");
 inline const QString ButtonStyle = QStringLiteral("background-color: #fff; color: black; border: 1px solid #cccccc; padding: 5px 15px; border-radius: 3px;");
