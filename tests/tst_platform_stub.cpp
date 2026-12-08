@@ -48,8 +48,6 @@ void TestPlatformStub::everyFunctionReturnsUnsupported()
     QCOMPARE(Platform::defaultEditorCommand(), QString());
 
     // Platform-independent behavior still works in the stub build.
-    QVERIFY(Platform::isSupportedImageSuffix("png"));
-    QVERIFY(!Platform::isSupportedImageSuffix("txt"));
     QVERIFY(!Platform::desktopDirectory().isEmpty());
 }
 

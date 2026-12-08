@@ -766,9 +766,6 @@ void TestActions::statusStringsExistInBinary()
         QStringLiteral("Could not launch %1"),
         QStringLiteral("Could not launch explorer.exe"),
         QStringLiteral("unsupported platform"),
-        QStringLiteral("%1 not found"),
-        QStringLiteral("%1 timed out"),
-        QStringLiteral("%1 failed (exit code %2)"),
         QStringLiteral("editorCommand is empty"),
         QStringLiteral("Could not launch xdg-open"),
     };

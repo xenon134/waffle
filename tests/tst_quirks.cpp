@@ -4,6 +4,7 @@
 // writing them.
 
 #include "imageviewer.h"
+#include "imageformats.h"
 #include "platform.h"
 #include "startup.h"
 
@@ -565,7 +566,7 @@ void TestQuirks::quirk_Q19_f11UnboundAndNoReloadButton()
 
 void TestQuirks::quirk_Q20_supportedSuffixMayNotDecode()
 {
-    QVERIFY(Platform::isSupportedImageSuffix("psd"));
+    QVERIFY(isSupportedImageSuffix("psd"));
 
     QTemporaryDir dir;
     QVERIFY(dir.isValid());

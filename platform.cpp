@@ -3,7 +3,6 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QProcess>
-#include <QSet>
 #include <QStandardPaths>
 #include <QStringList>
 #include <QUrl>
@@ -16,21 +15,46 @@ constexpr int FileManagerTimeoutMs = 5000;
 
 bool isSet(const QString &value) { return !value.trimmed().isEmpty(); }
 
-// Runs `programPath args...` and maps the outcome onto the viewer's
-// "Deleted!" / "Fail: ..." messages. Returns an empty string on success.
-QString runDeleteCommand(const QString &programPath, const QStringList &args)
+// Outcome of one blocking child process.
+struct ProcessResult {
+    enum class Kind { Ok, NotStarted, TimedOut, Crashed, ExitCode };
+    Kind kind = Kind::Ok;
+    int exitCode = 0;
+    QString stderrText;
+};
+
+// Runs `program args`, waits for it to finish and reports the outcome. The
+// start wait and the kill grace period match the historical values.
+ProcessResult runBlocking(const QString &program, const QStringList &args, int finishTimeoutMs)
 {
     QProcess proc;
-    proc.start(programPath, args);
-    if (!proc.waitForStarted(ProcessStartTimeoutMs)) return QStringLiteral("Exe not found!");
-    if (!proc.waitForFinished(ProcessFinishTimeoutMs)) {
+    proc.start(program, args);
+    if (!proc.waitForStarted(ProcessStartTimeoutMs)) return {ProcessResult::Kind::NotStarted, 0, QString()};
+    if (!proc.waitForFinished(finishTimeoutMs)) {
         proc.kill();
         proc.waitForFinished(ProcessKillWaitMs);
-        return QStringLiteral("Timed out");
+        return {ProcessResult::Kind::TimedOut, 0, QString()};
     }
-    if (proc.exitStatus() != QProcess::NormalExit) return QStringLiteral("Crashed");
-    if (proc.exitCode() == 0) return QString();
-    return QString("Exit code %1").arg(proc.exitCode());
+    if (proc.exitStatus() != QProcess::NormalExit) {
+        return {ProcessResult::Kind::Crashed, proc.exitCode(),
+                QString::fromLocal8Bit(proc.readAllStandardError()).trimmed()};
+    }
+    if (proc.exitCode() == 0) return {ProcessResult::Kind::Ok, 0, QString()};
+    return {ProcessResult::Kind::ExitCode, proc.exitCode(),
+            QString::fromLocal8Bit(proc.readAllStandardError()).trimmed()};
+}
+
+// The historical delete-command messages (shown as "Fail: ...").
+QString deleteErrorMessage(const ProcessResult &result)
+{
+    switch (result.kind) {
+    case ProcessResult::Kind::Ok: return QString();
+    case ProcessResult::Kind::NotStarted: return QStringLiteral("Exe not found!");
+    case ProcessResult::Kind::TimedOut: return QStringLiteral("Timed out");
+    case ProcessResult::Kind::Crashed: return QStringLiteral("Crashed");
+    case ProcessResult::Kind::ExitCode: return QString("Exit code %1").arg(result.exitCode);
+    }
+    return QString();
 }
 
 #ifdef Q_OS_WIN
@@ -46,56 +70,11 @@ bool findExecutable(const QString &name, QString *resolved = nullptr)
     return true;
 }
 
-// Runs `program args...`, waits for it and reports failure via `error`.
-bool runAndWait(const QString &program, const QStringList &args, int timeoutMs, QString *error)
-{
-    QProcess proc;
-    proc.start(program, args);
-    if (!proc.waitForStarted(ProcessStartTimeoutMs)) {
-        if (error) *error = QString("%1 not found").arg(program);
-        return false;
-    }
-    if (!proc.waitForFinished(timeoutMs)) {
-        proc.kill();
-        proc.waitForFinished(ProcessKillWaitMs);
-        if (error) *error = QString("%1 timed out").arg(program);
-        return false;
-    }
-    if (proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0) {
-        const QString stderrText = QString::fromLocal8Bit(proc.readAllStandardError()).trimmed();
-        if (error) {
-            *error = stderrText.isEmpty()
-                ? QString("%1 failed (exit code %2)").arg(program).arg(proc.exitCode())
-                : stderrText;
-        }
-        return false;
-    }
-    return true;
-}
 #endif
 
 } // namespace
 
 namespace Platform {
-
-bool isSupportedImageSuffix(const QString &suffix)
-{
-    static const QSet<QString> supported = {
-        QStringLiteral("jpg"), QStringLiteral("jpeg"), QStringLiteral("jpe"),
-        QStringLiteral("jfif"), QStringLiteral("png"), QStringLiteral("gif"),
-        QStringLiteral("webp"), QStringLiteral("bmp"), QStringLiteral("dib"),
-        QStringLiteral("ico"), QStringLiteral("tiff"), QStringLiteral("tif"),
-        QStringLiteral("svg"), QStringLiteral("svgz"), QStringLiteral("heic"),
-        QStringLiteral("heif"), QStringLiteral("avif"), QStringLiteral("tga"),
-        QStringLiteral("psd"), QStringLiteral("dng"), QStringLiteral("hdr"),
-        QStringLiteral("exr"), QStringLiteral("jp2"), QStringLiteral("j2k"),
-        QStringLiteral("jpx"), QStringLiteral("jpm"), QStringLiteral("mj2"),
-        QStringLiteral("pnm"), QStringLiteral("pbm"), QStringLiteral("pgm"),
-        QStringLiteral("ppm"), QStringLiteral("xbm"), QStringLiteral("xpm"),
-        QStringLiteral("dds")
-    };
-    return supported.contains(suffix.toLower());
-}
 
 QString casualHistoryPath()
 {
@@ -165,9 +144,9 @@ QString revealInFileManager(const QString &filePath)
 DeleteOutcome deleteFile(const QString &filePath, const QString &deleteCommand)
 {
     const QString program = isSet(deleteCommand) ? deleteCommand : defaultDeleteCommand();
-    const QString error = runDeleteCommand(program, QStringList() << toNative(filePath));
-    if (error.isEmpty()) return DeleteOutcome{DeleteOutcome::Deleted, QString()};
-    return DeleteOutcome{DeleteOutcome::Error, error};
+    const ProcessResult result = runBlocking(program, QStringList() << toNative(filePath), ProcessFinishTimeoutMs);
+    if (result.kind == ProcessResult::Kind::Ok) return DeleteOutcome::ok();
+    return DeleteOutcome::failure(deleteErrorMessage(result));
 }
 
 #elif defined(Q_OS_LINUX)
@@ -211,9 +190,8 @@ QString revealInFileManager(const QString &filePath)
     // Ask the desktop's file manager to select the file. Nautilus, Dolphin,
     // Thunar, Nemo and Caja all implement org.freedesktop.FileManager1.
     if (findExecutable("dbus-send")) {
-        QString error;
         const QString uri = QUrl::fromLocalFile(absPath).toString();
-        if (runAndWait("dbus-send", QStringList{
+        const ProcessResult result = runBlocking("dbus-send", QStringList{
                 "--session",
                 "--dest=org.freedesktop.FileManager1",
                 "--type=method_call",
@@ -221,9 +199,9 @@ QString revealInFileManager(const QString &filePath)
                 "org.freedesktop.FileManager1.ShowItems",
                 "array:string:" + uri,
                 "string:"
-            }, FileManagerTimeoutMs, &error)) {
-            return QString();
-        }
+            }, FileManagerTimeoutMs);
+        // No --print-reply: dbus-send exits 0 even when the call fails (Q18).
+        if (result.kind == ProcessResult::Kind::Ok) return QString();
     }
 
     // Fall back to simply opening the containing folder.
@@ -236,22 +214,29 @@ QString revealInFileManager(const QString &filePath)
 DeleteOutcome deleteFile(const QString &filePath, const QString &deleteCommand)
 {
     if (isSet(deleteCommand)) {
-        const QString error = runDeleteCommand(deleteCommand, QStringList{filePath});
-        if (error.isEmpty()) return DeleteOutcome{DeleteOutcome::Deleted, QString()};
-        return DeleteOutcome{DeleteOutcome::Error, error};
+        const ProcessResult result = runBlocking(deleteCommand, QStringList{filePath}, ProcessFinishTimeoutMs);
+        if (result.kind == ProcessResult::Kind::Ok) return DeleteOutcome::ok();
+        return DeleteOutcome::failure(deleteErrorMessage(result));
     }
 
-    // Prefer moving to the trash over destroying data outright.
-    QString error;
-    if (findExecutable("gio") && runAndWait("gio", QStringList{"trash", filePath}, ProcessFinishTimeoutMs, &error)) {
-        return DeleteOutcome{DeleteOutcome::Deleted, QString()};
-    }
-    if (findExecutable("trash-put") && runAndWait("trash-put", QStringList{filePath}, ProcessFinishTimeoutMs, &error)) {
-        return DeleteOutcome{DeleteOutcome::Deleted, QString()};
+    // Prefer moving to the trash over destroying data outright, in this order.
+    struct TrashTool {
+        const char *name;
+        QStringList args;
+    };
+    const TrashTool trashTools[] = {
+        {"gio", QStringList{"trash", filePath}},
+        {"trash-put", QStringList{filePath}},
+    };
+    for (const TrashTool &tool : trashTools) {
+        const QString program = QLatin1String(tool.name);
+        if (!findExecutable(program)) continue;
+        if (runBlocking(program, tool.args, ProcessFinishTimeoutMs).kind == ProcessResult::Kind::Ok)
+            return DeleteOutcome::ok();
     }
 
     // No trash available here: let the caller confirm a permanent delete.
-    return DeleteOutcome{DeleteOutcome::TrashUnavailable, QString()};
+    return DeleteOutcome::trashUnavailable();
 }
 
 #else
@@ -272,7 +257,7 @@ QString revealInFileManager(const QString &)
 
 DeleteOutcome deleteFile(const QString &, const QString &)
 {
-    return DeleteOutcome{DeleteOutcome::Error, QStringLiteral("unsupported platform")};
+    return DeleteOutcome::failure(QStringLiteral("unsupported platform"));
 }
 
 #endif

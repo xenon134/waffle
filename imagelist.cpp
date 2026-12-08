@@ -1,6 +1,6 @@
 #include "imagelist.h"
 
-#include "platform.h"
+#include "imageformats.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -12,7 +12,7 @@ QStringList listImageFiles(const QString &path) {
     // case-sensitive on Linux, so an "*.jpg" filter would miss "IMG_0001.JPG".
     const QFileInfoList list = dir.entryInfoList(QDir::Files);
     for (const QFileInfo &fileInfo : list) {
-        if (Platform::isSupportedImageSuffix(fileInfo.suffix())) {
+        if (isSupportedImageSuffix(fileInfo.suffix())) {
             args << fileInfo.absoluteFilePath();
         }
     }

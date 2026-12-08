@@ -1,3 +1,4 @@
+#include "imageformats.h"
 #include "platform.h"
 
 #include "support/fake_tool.h"
@@ -20,6 +21,7 @@ private slots:
     void supportedSuffixSet();
     void suffixIsCaseInsensitive();
     void suffixRejectsInvalid();
+    void proxySuffixesAreSupported();
 
     // desktopDirectory
     void desktopDirectoryPrefersDesktop();
@@ -92,25 +94,34 @@ void TestPlatform::supportedSuffixSet()
         "jpx", "jpm", "mj2", "pnm", "pbm", "pgm", "ppm", "xbm", "xpm", "dds"};
     QCOMPARE(expected.size(), 34);
     for (const QString &suffix : expected)
-        QVERIFY2(Platform::isSupportedImageSuffix(suffix), qPrintable(suffix));
+        QVERIFY2(isSupportedImageSuffix(suffix), qPrintable(suffix));
 }
 
 void TestPlatform::suffixIsCaseInsensitive()
 {
-    QVERIFY(Platform::isSupportedImageSuffix("PNG"));
-    QVERIFY(Platform::isSupportedImageSuffix("JpG"));
-    QVERIFY(Platform::isSupportedImageSuffix("HeIc"));
-    QVERIFY(Platform::isSupportedImageSuffix("DDS"));
+    QVERIFY(isSupportedImageSuffix("PNG"));
+    QVERIFY(isSupportedImageSuffix("JpG"));
+    QVERIFY(isSupportedImageSuffix("HeIc"));
+    QVERIFY(isSupportedImageSuffix("DDS"));
 }
 
 void TestPlatform::suffixRejectsInvalid()
 {
-    QVERIFY(!Platform::isSupportedImageSuffix(".jpg"));
-    QVERIFY(!Platform::isSupportedImageSuffix(QString()));
-    QVERIFY(!Platform::isSupportedImageSuffix("txt"));
-    QVERIFY(!Platform::isSupportedImageSuffix(" jpg  "));
-    QVERIFY(!Platform::isSupportedImageSuffix("jp g"));
-    QVERIFY(!Platform::isSupportedImageSuffix("pngx"));
+    QVERIFY(!isSupportedImageSuffix(".jpg"));
+    QVERIFY(!isSupportedImageSuffix(QString()));
+    QVERIFY(!isSupportedImageSuffix("txt"));
+    QVERIFY(!isSupportedImageSuffix(" jpg  "));
+    QVERIFY(!isSupportedImageSuffix("jp g"));
+    QVERIFY(!isSupportedImageSuffix("pngx"));
+}
+
+void TestPlatform::proxySuffixesAreSupported()
+{
+    // The proxy list must be a subset of the supported list (imageformats).
+    for (const char *suffix : {"heic", "heif", "avif", "jp2", "j2k", "jpx"})
+        QVERIFY2(isSupportedImageSuffix(QLatin1String(suffix)), suffix);
+    QVERIFY(needsProxy("HEIC"));
+    QVERIFY(!needsProxy("png"));
 }
 
 // --------------------------------------------------------------- desktopDirectory

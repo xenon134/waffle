@@ -38,6 +38,10 @@ struct DeleteOutcome {
     enum Status { Deleted, Error, TrashUnavailable };
     Status status = Deleted;
     QString message; // populated for Error
+
+    static DeleteOutcome ok() { return {Deleted, QString()}; }
+    static DeleteOutcome failure(const QString &message) { return {Error, message}; }
+    static DeleteOutcome trashUnavailable() { return {TrashUnavailable, QString()}; }
 };
 DeleteOutcome deleteFile(const QString &filePath, const QString &deleteCommand);
 
@@ -51,8 +55,5 @@ QStringList defaultCasualDirectories();
 // Path of the casual-browsing view-count history. A non-empty APPDATA wins
 // (on every platform), otherwise the application data location is used.
 QString casualHistoryPath();
-
-// True when `suffix` (without the leading dot) is an extension we can display.
-bool isSupportedImageSuffix(const QString &suffix);
 
 } // namespace Platform

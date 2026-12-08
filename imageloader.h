@@ -23,9 +23,6 @@ struct LoadResult {
 // first (cached by content hash in the temp directory).
 class ImageLoader {
 public:
-    // True when `suffix` (without the dot) needs the ImageMagick proxy step.
-    static bool needsProxy(const QString &suffix);
-
     // Loads `file`. On OpenFailed/ConvertFailed the caller must leave its
     // current pixmap untouched; on DecodeFailed the pixmap is null, exactly
     // like QPixmap::load.

@@ -1,6 +1,7 @@
 #include "imageloader.h"
 
 #include "appconfig.h"
+#include "imageformats.h"
 #include "messages.h"
 
 #include <QCryptographicHash>
@@ -14,12 +15,6 @@
 namespace {
 // Proxy formats (decoded by ImageMagick, not Qt).
 constexpr int HashChunkSize = 8192;
-}
-
-bool ImageLoader::needsProxy(const QString &suffix)
-{
-    static const QSet<QString> proxySuffixes = {"heic", "heif", "avif", "jp2", "j2k", "jpx"};
-    return proxySuffixes.contains(suffix.toLower());
 }
 
 LoadResult ImageLoader::load(const QString &file, const AppConfig &config)

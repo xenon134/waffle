@@ -39,6 +39,7 @@ add_library(waffle_core STATIC
     imagecanvas.cpp imagecanvas.h zoommodel.cpp zoommodel.h
     bottombar.cpp bottombar.h
     fileactions.cpp fileactions.h
+    imageformats.cpp imageformats.h
     platform.cpp platform.h
     imageviewer.cpp imageviewer.h
     imagelist.cpp imagelist.h
