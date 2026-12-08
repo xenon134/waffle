@@ -4,7 +4,6 @@
 
 #include <QApplication>
 #include <QScreen>
-#include <QSettings>
 
 int main(int argc, char *argv[])
 {
@@ -13,26 +12,26 @@ int main(int argc, char *argv[])
     AppConfig config(AppConfig::resolvePath());
     ImageViewer viewer(config);
 
-    const AppConfig::GeometryValues savedGeometry =
-        config.windowGeometry(QPoint(viewer.x(), viewer.y()),
-                              QSize(WaffleConstants::DefaultWindowWidth, WaffleConstants::DefaultWindowHeight));
-    int x = savedGeometry.x;
-    int y = savedGeometry.y;
-    int w = savedGeometry.w;
-    int h = savedGeometry.h;
-
-    const StartupGeometry geometry = computeStartupGeometry(x, y, w, h, QApplication::primaryScreen()->availableGeometry());
-    if (geometry.maximized) {
+    // Restore the saved window geometry, clamped to the primary screen.
+    const AppConfig::GeometryValues saved = config.windowGeometry(
+        QPoint(viewer.x(), viewer.y()),
+        QSize(WaffleConstants::DefaultWindowWidth, WaffleConstants::DefaultWindowHeight));
+    const StartupGeometry startup = computeStartupGeometry(
+        saved.x, saved.y, saved.w, saved.h, QApplication::primaryScreen()->availableGeometry());
+    if (startup.maximized) {
         viewer.showMaximized();
     } else {
-        viewer.setGeometry(geometry.rect);
+        viewer.setGeometry(startup.rect);
         viewer.show();
     }
 
+    // Arguments are decoded with fromLocal8Bit, exactly as before (Q21).
     QStringList args;
     for (int i = 1; i < argc; ++i) {
         args << QString::fromLocal8Bit(argv[i]);
     }
+
+    // An empty list means casual browsing mode (Q01).
     const QStringList startupImages = resolveStartupImages(args);
     if (startupImages.isEmpty()) {
         viewer.startCasualBrowsing();
