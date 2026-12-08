@@ -6,6 +6,7 @@
 #include <QScrollArea>
 
 class ImageWidget;
+class QWheelEvent;
 
 // The image display area: owns the scroll area, the image label, the viewport
 // event filter (pan, wheel, context menu) and the zoom model.
@@ -31,6 +32,12 @@ public:
     // zooms in, < 0 zooms out, 0 does nothing.
     void zoomAt(int direction, const QPoint &viewportPos);
 
+    // Zoom lock: when true, wheel scrolling pans the image (vertical scrolls
+    // up/down, horizontal scrolls left/right, 2D/trackpad scrolling pans both)
+    // instead of zooming. Defaults to false (wheel scrolling zooms).
+    void setZoomLocked(bool locked) { m_zoomLocked = locked; }
+    bool isZoomLocked() const { return m_zoomLocked; }
+
 signals:
     void zoomChanged();
     void contextMenuRequested(const QPoint &globalPos);
@@ -40,9 +47,13 @@ protected:
     void resizeEvent(QResizeEvent *event) override;
 
 private:
+    // Scrolls by one wheel event in zoom-lock (pan) mode.
+    void panByWheel(QWheelEvent *wheelEvent);
+
     ImageWidget *m_widget = nullptr;
     QPixmap m_originalPixmap;
     ZoomModel m_zoom;
     QPoint m_lastMousePos;
     bool m_panning = false;
+    bool m_zoomLocked = false;
 };

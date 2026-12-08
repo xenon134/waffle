@@ -35,8 +35,14 @@ supported images) starts casual browsing mode.
 
 ### Toolbar
 The bottom bar has these buttons, left to right: `←` previous, `⛶` fit, `1:1` original size,
-`⎘` copy, `✎` edit, `X` delete, `→` next. There is no reload button; reload is the `R` key or the
-right-click menu.
+`🔒` zoom lock, `⎘` copy, `✎` edit, `X` delete, `→` next, `⤢` fullscreen. There is no reload button;
+reload is the `R` key or the right-click menu.
+
+- **Zoom lock** toggles wheel scrolling between zooming and panning. Normally (unlocked) scrolling
+  up/down zooms. When locked, scrolling up/down pans vertically, scrolling left/right pans
+  horizontally, and two-dimensional trackpad scrolling pans both axes. The image can still be panned
+  by dragging with the left mouse button in either mode.
+- **Fullscreen** toggles full screen, the same as pressing `F11` (on your desktop).
 
 ### Keyboard and mouse
 | Input | Action |
@@ -44,7 +50,7 @@ right-click menu.
 | `←` / `→` | Previous / next image (wraps around) |
 | `1` | 1:1 pixel-perfect zoom |
 | `-` / `+` | Zoom in / zoom out (as implemented: minus zooms in, plus zooms out) |
-| Mouse wheel | Zoom at the cursor |
+| Mouse wheel | Zoom at the cursor (or pan, when zoom lock is on) |
 | Left drag | Pan the image |
 | Right click | Context menu: Open file location, Reload |
 | `S` | Save a copy to the Desktop (`_1`, `_2`, … on repeats) |

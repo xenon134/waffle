@@ -73,6 +73,10 @@ private slots:
     void firstShowRefits();
 
     // pan
+    void zoomLockSwitchesWheelToPanning();
+    void panModeWheelScrollsVerticallyAndHorizontally();
+    void panModeTrackpadPixelDelta();
+    void panModeAngleDeltaFallback();
     void panMovesScrollbarsOppositeToMouse();
     void panOnlyWithLeftButton();
     void panCursorShapes();
@@ -476,6 +480,137 @@ void TestZoom::firstShowRefits()
 }
 
 // ------------------------------------------------------------------------ pan
+
+void TestZoom::zoomLockSwitchesWheelToPanning()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
+    showViewer(viewer, Fixtures::solidPng(dir.path(), 1000, 800));
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
+
+    QWidget *viewport = ViewerTestAccess::scrollArea(viewer)->viewport();
+    QPushButton *zoomLock = nullptr;
+    for (QPushButton *button : viewer.findChildren<QPushButton *>())
+        if (button->objectName() == QLatin1String("zoomLockButton")) zoomLock = button;
+    QVERIFY(zoomLock);
+    QVERIFY(zoomLock->isCheckable());
+    QVERIFY(!zoomLock->isChecked()); // starts in zoom mode
+
+    // Zoom mode: scrolling zooms.
+    UiDriver::sendWheel(viewport, QPoint(10, 10), 120);
+    QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::Custom);
+
+    zoomLock->setChecked(true); // toggling zoom lock switches to pan mode
+    QScrollBar *hBar = ViewerTestAccess::scrollArea(viewer)->horizontalScrollBar();
+    QScrollBar *vBar = ViewerTestAccess::scrollArea(viewer)->verticalScrollBar();
+    hBar->setValue(50);
+    vBar->setValue(50);
+    const double zoomBefore = ViewerTestAccess::zoomLevel(viewer);
+
+    UiDriver::sendWheel(viewport, QPoint(10, 10), 120);
+    QCOMPARE(ViewerTestAccess::zoomLevel(viewer), zoomBefore); // no zooming
+    QVERIFY(vBar->value() != 50 || hBar->value() != 50);       // but panning
+
+    zoomLock->setChecked(false);
+    const double zoomThen = ViewerTestAccess::zoomLevel(viewer);
+    UiDriver::sendWheel(viewport, QPoint(10, 10), 120);
+    QVERIFY(ViewerTestAccess::zoomLevel(viewer) > zoomThen);
+}
+
+void TestZoom::panModeWheelScrollsVerticallyAndHorizontally()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
+    showViewer(viewer, Fixtures::solidPng(dir.path(), 1000, 800));
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
+
+    QWidget *viewport = ViewerTestAccess::scrollArea(viewer)->viewport();
+    QScrollArea *area = ViewerTestAccess::scrollArea(viewer);
+    area->widget()->setMinimumSize(1000, 800);
+    QScrollBar *hBar = area->horizontalScrollBar();
+    QScrollBar *vBar = area->verticalScrollBar();
+    hBar->setValue(50);
+    vBar->setValue(50);
+
+    QPushButton *zoomLock = nullptr;
+    for (QPushButton *button : viewer.findChildren<QPushButton *>())
+        if (button->objectName() == QLatin1String("zoomLockButton")) zoomLock = button;
+    QVERIFY(zoomLock);
+    zoomLock->setChecked(true);
+
+    // scrolling up/down
+    const int v0 = vBar->value();
+    UiDriver::sendWheel(viewport, QPoint(10, 10), 120); // scroll up
+    QVERIFY(vBar->value() < v0);
+    UiDriver::sendWheel(viewport, QPoint(10, 10), -120); // scroll down
+    QVERIFY(vBar->value() >= v0);
+
+    // scrolling left/right (horizontal-only wheel, which zoom mode ignores);
+    // direction matches Qt's own QScrollArea mapping.
+    const int h0 = hBar->value();
+    UiDriver::sendWheel2D(viewport, QPoint(10, 10), QPoint(), QPoint(120, 0));
+    const int h1 = hBar->value();
+    QVERIFY(h1 < h0);
+    UiDriver::sendWheel2D(viewport, QPoint(10, 10), QPoint(), QPoint(-120, 0));
+    QVERIFY(hBar->value() > h1);
+}
+
+void TestZoom::panModeTrackpadPixelDelta()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
+    showViewer(viewer, Fixtures::solidPng(dir.path(), 1000, 800));
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
+
+    QWidget *viewport = ViewerTestAccess::scrollArea(viewer)->viewport();
+    QScrollArea *area = ViewerTestAccess::scrollArea(viewer);
+    QScrollBar *hBar = area->horizontalScrollBar();
+    QScrollBar *vBar = area->verticalScrollBar();
+    hBar->setValue(50);
+    vBar->setValue(50);
+    for (QPushButton *button : viewer.findChildren<QPushButton *>())
+        if (button->objectName() == QLatin1String("zoomLockButton")) button->setChecked(true);
+
+    // A two-dimensional trackpad scroll moves both axes in one event.
+    UiDriver::sendWheel2D(viewport, QPoint(10, 10), QPoint(12, -7), QPoint(60, -30));
+    QVERIFY(hBar->value() != 50 || vBar->value() != 50);
+
+    hBar->setValue(50);
+    vBar->setValue(50);
+    UiDriver::sendWheel2D(viewport, QPoint(10, 10), QPoint(10, 0)); // horizontal-only pixels
+    QVERIFY(hBar->value() != 50);
+    UiDriver::sendWheel2D(viewport, QPoint(10, 10), QPoint(0, 10)); // vertical-only pixels
+    QVERIFY(vBar->value() != 50);
+}
+
+void TestZoom::panModeAngleDeltaFallback()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
+    showViewer(viewer, Fixtures::solidPng(dir.path(), 1000, 800));
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
+
+    QWidget *viewport = ViewerTestAccess::scrollArea(viewer)->viewport();
+    QScrollBar *hBar = ViewerTestAccess::scrollArea(viewer)->horizontalScrollBar();
+    QScrollBar *vBar = ViewerTestAccess::scrollArea(viewer)->verticalScrollBar();
+    hBar->setValue(50);
+    vBar->setValue(50);
+    for (QPushButton *button : viewer.findChildren<QPushButton *>())
+        if (button->objectName() == QLatin1String("zoomLockButton")) button->setChecked(true);
+
+    // No pixelDelta: classic wheel angle deltas are converted to scrolling.
+    UiDriver::sendWheel2D(viewport, QPoint(10, 10), QPoint(), QPoint(120, -120));
+    QVERIFY(hBar->value() != 50);
+    QVERIFY(vBar->value() != 50);
+}
 
 void TestZoom::panMovesScrollbarsOppositeToMouse()
 {

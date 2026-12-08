@@ -58,6 +58,7 @@ private slots:
 
     void toolbarInventory();
     void toolbarButtonsTriggerActions();
+    void fullscreenButtonToggles();
 
     void contextMenuInventory();
     void contextMenuReload();
@@ -235,8 +236,9 @@ void TestNavigation::toolbarInventory()
     ImageViewer viewer(config_viewer);
 
     const QStringList expected{QString::fromUtf8("\u2190"), QString::fromUtf8("\u26f6"), "1:1",
+                               QString::fromUtf8("\U0001F512"),
                                QString::fromUtf8("\u2398"), QString::fromUtf8("\u270e"), "X",
-                               QString::fromUtf8("\u2192")};
+                               QString::fromUtf8("\u2192"), QString::fromUtf8("\u2922")};
     QStringList actual;
     for (QPushButton *button : toolbarButtons(viewer)) actual << button->text();
     QCOMPARE(actual, expected);
@@ -280,6 +282,34 @@ void TestNavigation::toolbarButtonsTriggerActions()
 
     QTest::mouseClick(buttonWithText(viewer, "X"), Qt::LeftButton);
     QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("Deleted!"));
+}
+
+void TestNavigation::fullscreenButtonToggles()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
+    viewer.showImages({Fixtures::quadrantPng(dir.path())});
+    viewer.show();
+    QCoreApplication::processEvents();
+
+    QPushButton *fullscreen = buttonWithText(viewer, QString::fromUtf8("\u2922"));
+    if (!fullscreen) {
+        // Locate by object name; the label may render differently.
+        for (QPushButton *button : toolbarButtons(viewer))
+            if (button->objectName() == QLatin1String("fullscreenButton")) fullscreen = button;
+    }
+    QVERIFY(fullscreen);
+    QVERIFY(!viewer.isFullScreen());
+
+    QTest::mouseClick(fullscreen, Qt::LeftButton);
+    QCoreApplication::processEvents();
+    QVERIFY(viewer.isFullScreen());
+
+    QTest::mouseClick(fullscreen, Qt::LeftButton);
+    QCoreApplication::processEvents();
+    QVERIFY(!viewer.isFullScreen());
 }
 
 void TestNavigation::contextMenuInventory()

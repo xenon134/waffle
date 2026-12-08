@@ -42,6 +42,15 @@ public:
         QApplication::sendEvent(widget, &event);
     }
 
+    // Sends a 2D scroll event; pixelDelta (trackpad) wins over angleDelta.
+    static void sendWheel2D(QWidget *widget, const QPoint &pos, const QPoint &pixelDelta,
+                            const QPoint &angleDelta = QPoint())
+    {
+        QWheelEvent event(QPointF(pos), QPointF(widget->mapToGlobal(pos)), pixelDelta, angleDelta,
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(widget, &event);
+    }
+
     // Sends one mouse event at `pos` (widget coordinates).
     static void sendMouse(QWidget *widget, QEvent::Type type, const QPoint &pos,
                           Qt::MouseButton button = Qt::LeftButton,

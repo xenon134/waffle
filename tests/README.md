@@ -107,7 +107,20 @@ tests - the code won:
   `quirk_Q05_wheelStepSignOnlyAndMaxZoom` was renamed and re-pinned;
   `unboundedZoomOnTinyImage` is now `maxZoomOnTinyImage`. `ZoomModel::maxLevel`
   computes it; `ImageWidget` viewport rendering keeps memory bounded
-  independently of this *zoom* cap.
+  independently of this *zoom* cap. Note also that in this (unlocked) zoom mode
+  horizontal-only wheel is ignored; horizontal *and* vertical scrolling pans
+  when **zoom lock** is on, which post-dates the plan.
+- **Zoom lock + fullscreen buttons (user change):** two buttons were added to
+  the toolbar row (nine total). `zoomLockButton` (checkable) toggles
+  `ImageCanvas::setZoomLocked`. When locked, wheel events are routed to
+  `panByWheel` instead of `zoomAt`: `QWheelEvent::pixelDelta` (trackpad) is
+  preferred, `angleDelta` (120 = one notch) is converted using the scrollbar
+  step, scroll up/down moves `verticalScrollBar`, scroll left/right moves
+  `horizontalScrollBar`, mapping matches Qt `QScrollArea` (`value -= delta`).
+  `fullscreenButton` calls `toggleFullScreen`. The toolbar inventory test was
+  updated. `quirk_Q19_f11UnboundAndNoReloadButton` still holds: the *app*
+  doesn't bind F11; the button calls `showFullScreen`/`showNormal`, which your
+  window manager's F11 mirrors.
 
 - **Suffix set (T1)**: the plan predicted 35 entries; `isSupportedImageSuffix`
   has **34** (`jpg jpeg jpe jfif png gif webp bmp dib ico tiff tif svg svgz heic

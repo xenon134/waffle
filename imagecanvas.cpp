@@ -88,6 +88,24 @@ void ImageCanvas::zoomAt(int direction, const QPoint &viewportPos)
     verticalScrollBar()->setValue(scroll.y());
 }
 
+void ImageCanvas::panByWheel(QWheelEvent *wheelEvent)
+{
+    QScrollBar *hBar = horizontalScrollBar();
+    QScrollBar *vBar = verticalScrollBar();
+
+    QPoint pixels = wheelEvent->pixelDelta(); // trackpads report smooth pixel scrolling
+    if (pixels.isNull()) {
+        // One classic wheel notch is 120 eighths of a degree; convert to
+        // scrollbar steps, like QScrollArea would.
+        const QPoint angle = wheelEvent->angleDelta();
+        pixels.setX(angle.x() * hBar->singleStep() / 120);
+        pixels.setY(angle.y() * vBar->singleStep() / 120);
+    }
+
+    if (pixels.x() != 0) hBar->setValue(hBar->value() - pixels.x());
+    if (pixels.y() != 0) vBar->setValue(vBar->value() - pixels.y());
+}
+
 void ImageCanvas::resizeEvent(QResizeEvent *event)
 {
     QScrollArea::resizeEvent(event);
@@ -131,7 +149,11 @@ bool ImageCanvas::eventFilter(QObject *obj, QEvent *event)
             }
         } else if (event->type() == QEvent::Wheel) {
             auto *wheelEvent = static_cast<QWheelEvent *>(event);
-            zoomAt(wheelEvent->angleDelta().y(), wheelEvent->position().toPoint());
+            if (m_zoomLocked) {
+                panByWheel(wheelEvent);
+            } else {
+                zoomAt(wheelEvent->angleDelta().y(), wheelEvent->position().toPoint());
+            }
             return true;
         } else if (event->type() == QEvent::ContextMenu) {
             emit contextMenuRequested(QCursor::pos());

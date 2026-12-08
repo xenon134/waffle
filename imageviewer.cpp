@@ -26,15 +26,41 @@ ImageViewer::ImageViewer(AppConfig &config) : config(config), fileActions(config
         {QString::fromUtf8("\u2190"), QStringLiteral("previousButton"), [this]() { previousImage(); }},
         {QString::fromUtf8("\u26f6"), QStringLiteral("fitButton"), [this]() { setZoomState(ZoomModel::State::Fit); }},
         {QStringLiteral("1:1"), QStringLiteral("oneButton"), [this]() { setZoomState(ZoomModel::State::One); }},
+        {QString::fromUtf8("\U0001F512"), QStringLiteral("zoomLockButton"), {}},
         {QString::fromUtf8("\u2398"), QStringLiteral("copyButton"), [this]() { copyImage(); }},
         {QString::fromUtf8("\u270e"), QStringLiteral("editButton"), [this]() { editImage(); }},
         {QStringLiteral("X"), QStringLiteral("deleteButton"), [this]() { deleteImage(); }},
         {QString::fromUtf8("\u2192"), QStringLiteral("nextButton"), [this]() { nextImage(); }},
+        {QString::fromUtf8("\u2922"), QStringLiteral("fullscreenButton"), [this]() { toggleFullScreen(); }},
     });
     mainLayout->addWidget(bottomBar);
 
     connect(canvas, &ImageCanvas::zoomChanged, this, &ImageViewer::updateInfoDisplay);
     connect(canvas, &ImageCanvas::contextMenuRequested, this, &ImageViewer::showContextMenu);
+
+    // Zoom lock: wheel scrolling switches between zooming and panning.
+    QPushButton *zoomLockButton = nullptr;
+    QPushButton *fullscreenButton = nullptr;
+    for (QPushButton *button : bottomBar->buttons()) {
+        if (button->objectName() == QLatin1String("zoomLockButton")) zoomLockButton = button;
+        if (button->objectName() == QLatin1String("fullscreenButton")) fullscreenButton = button;
+    }
+    if (zoomLockButton) {
+        zoomLockButton->setCheckable(true);
+        zoomLockButton->setChecked(canvas->isZoomLocked());
+        zoomLockButton->setText(QString::fromUtf8(canvas->isZoomLocked() ? "\U0001F513" : "\U0001F512"));
+        zoomLockButton->setToolTip(canvas->isZoomLocked()
+            ? QStringLiteral("Zoom lock on: scrolling pans; click for scrolling to zoom")
+            : QStringLiteral("Zoom lock off: scrolling zooms; click for scrolling to pan"));
+        connect(zoomLockButton, &QPushButton::toggled, this, [this, zoomLockButton](bool locked) {
+            canvas->setZoomLocked(locked);
+            zoomLockButton->setText(QString::fromUtf8(locked ? "\U0001F513" : "\U0001F512"));
+            zoomLockButton->setToolTip(locked
+                ? QStringLiteral("Zoom lock on: scrolling pans; click for scrolling to zoom")
+                : QStringLiteral("Zoom lock off: scrolling zooms; click for scrolling to pan"));
+        });
+    }
+    if (fullscreenButton) fullscreenButton->setToolTip(QStringLiteral("Toggle fullscreen (F11)"));
 
 }
 
@@ -159,6 +185,12 @@ void ImageViewer::openFileLocation() {
 void ImageViewer::deleteImage() {
     if (images.isEmpty()) return;
     setStatus(fileActions.deleteImage(images[currentImageIndex], this));
+}
+
+void ImageViewer::toggleFullScreen()
+{
+    if (isFullScreen()) showNormal();
+    else showFullScreen();
 }
 
 void ImageViewer::changeEvent(QEvent *event) {

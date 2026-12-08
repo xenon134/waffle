@@ -71,6 +71,8 @@ public:
 
     void deleteImage();
 
+    void toggleFullScreen();
+
 protected:
     void changeEvent(QEvent *event) override;
 
