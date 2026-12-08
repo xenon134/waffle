@@ -57,21 +57,19 @@ cmake --build build-cov -j"$(nproc)"
 python3 tests/tools/coverage.py build-cov          # --min-overall / --min-function
 ```
 
-Current coverage: **98.82% overall** (670/678 lines) and every required function
-at or above 90% (lowest: `deleteImage` 94.44%). The eight uncovered lines are
-unreachable without changing production behavior:
+Current coverage (after the refactor): **99.15% overall** (701/707 lines),
+every required function at or above 90% (all of them at 100%). The six
+uncovered lines are unreachable without changing production behavior:
 
-- `imageviewer.h:279` - disabled debug logging (`DEBUG = false`).
-- `imageviewer.h:322` - `No images provided.`, unreachable because an empty list
-  means casual mode (Q01).
-- `imageviewer.h:397` - `Error: Failed to write to log file.` needs a write that
-  returns -1 (a full disk).
-- `imageviewer.h:501` - gcov artifact: the first line of a multi-line `QString`
-  expression is reported unexecuted even though the dialog ran.
-- `platform.cpp:50-51` - `runAndWait` start failure, a race after `findExecutable`.
-- `platform.cpp:103` - gcov artifact: a closing brace recorded as an unexecuted
+- `casualhistory.cpp:62` - the write-failure status needs a write that returns
+  -1 (a full disk).
+- `imageviewer.cpp:24` - gcov artifact: the first line of the multi-line
+  BottomBar button table is reported unexecuted even though it runs.
+- `platform.cpp:51,57` - the defensive `Ok` case and the final fallback of
+  `deleteErrorMessage` (only called after a failure).
+- `platform.cpp:96` - gcov artifact: a closing brace recorded as an unexecuted
   block in one object only.
-- `platform.cpp:113` - Pictures fallback when `PicturesLocation` is empty (HOME
+- `platform.cpp:106` - Pictures fallback when `PicturesLocation` is empty (HOME
   always resolves).
 
 Hermeticity check (writes outside the temp root):

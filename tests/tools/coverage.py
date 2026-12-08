@@ -24,25 +24,28 @@ import tempfile
 
 # Production sources that count toward the overall number. The Windows branch of
 # platform.cpp is not compiled on Linux, so it is excluded automatically.
-PRODUCTION_SOURCES = {"main.cpp", "imageviewer.h", "imagelist.cpp", "startup.cpp", "platform.cpp"}
+PRODUCTION_SOURCES = {
+    "main.cpp", "appconfig.cpp", "startup.cpp", "imagelist.cpp", "imageformats.cpp",
+    "imageloader.cpp", "casualhistory.cpp", "zoommodel.cpp", "imagecanvas.cpp",
+    "bottombar.cpp", "fileactions.cpp", "imageviewer.cpp", "platform.cpp",
+}
 
 # Functions with a >= 90% line-coverage requirement (Test Plan section 5).
 REQUIRED_FUNCTIONS = [
     "listImageFiles",
     "resolveStartupImages",
     "computeStartupGeometry",
-    "configValue",
-    "configPathList",
     "resolvePath",
     "value",
     "pathList",
     "closeEvent",
-    "loadImages",
+    "showImages",
+    "startCasualBrowsing",
     "loadImage",
-    "zoomOffset",
+    "zoomAt",
     "updateImage",
-    "updateInfoDisplay",
-    "setZoomState",
+    "effectiveZoom",
+    "nextLevel",
     "download",
     "copyImage",
     "deleteImage",

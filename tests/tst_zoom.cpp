@@ -51,6 +51,7 @@ private slots:
     void sizesForExtremeImages_data();
     void sizesForExtremeImages();
     void transformThreshold();
+    void effectiveZoomStates();
     void oneKeyOneButtonFitButton();
 
     // wheel
@@ -59,6 +60,7 @@ private slots:
     void wheelMinimumClamp();
     void wheelZeroAndHorizontalDeltaIgnored();
     void wheelFromFitStartsAtDisplayedWidth();
+    void wheelOverViewerZooms();
     void wheelAnchorInvariant();
     void wheelSmallImageKeepsScrollAtZero();
     void unboundedZoomOnTinyImage();
@@ -177,6 +179,23 @@ void TestZoom::transformThreshold()
     QCOMPARE(shownImage(viewer), fastReference);
 }
 
+void TestZoom::effectiveZoomStates()
+{
+    // Fit reports the displayed width over the original width (Q07), One is
+    // always 1.0 and Custom is the stored level.
+    ZoomModel model;
+    model.setState(ZoomModel::State::Fit);
+    QCOMPARE(model.effectiveZoom(400, 200), 2.0);
+    QCOMPARE(model.effectiveZoom(400, 0), 1.0); // degenerate width guard
+
+    model.setState(ZoomModel::State::One);
+    QCOMPARE(model.effectiveZoom(123, 456), 1.0);
+
+    model.setState(ZoomModel::State::Custom);
+    model.setLevel(3.5);
+    QCOMPARE(model.effectiveZoom(0, 0), 3.5);
+}
+
 void TestZoom::oneKeyOneButtonFitButton()
 {
     QTemporaryDir dir;
@@ -279,6 +298,21 @@ void TestZoom::wheelFromFitStartsAtDisplayedWidth()
     UiDriver::sendWheel(ViewerTestAccess::scrollArea(viewer)->viewport(), QPoint(10, 10), 120);
     QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::Custom);
     QVERIFY(qAbs(ViewerTestAccess::zoomLevel(viewer) - oldZoom * 1.08383) < 1e-9);
+}
+
+void TestZoom::wheelOverViewerZooms()
+{
+    // Q05: a wheel that reaches the viewer (e.g. over the bottom bar) also zooms.
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
+    showViewer(viewer, Fixtures::solidPng(dir.path(), 1000, 800));
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
+
+    UiDriver::sendWheel(&viewer, QPoint(10, 10), 120);
+    QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::Custom);
+    QVERIFY(qAbs(ViewerTestAccess::zoomLevel(viewer) - 1.08383) < 1e-9);
 }
 
 void TestZoom::wheelAnchorInvariant()

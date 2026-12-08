@@ -15,16 +15,10 @@ void ZoomModel::setState(State state)
 
 double ZoomModel::effectiveZoom(int displayedWidth, int originalWidth) const
 {
-    switch (m_state) {
-    case State::Fit:
-        // Q07: the zoom actually shown, not the ideal ratio.
-        return originalWidth > 0 ? double(displayedWidth) / originalWidth : 1.0;
-    case State::One:
-        return 1.0;
-    case State::Custom:
-        return m_level;
-    }
-    return 1.0;
+    // Q07: Fit reports the zoom actually shown, not the ideal ratio.
+    if (m_state == State::Fit) return originalWidth > 0 ? double(displayedWidth) / originalWidth : 1.0;
+    if (m_state == State::One) return 1.0;
+    return m_level;
 }
 
 Qt::TransformationMode ZoomModel::transform(double zoom)
