@@ -38,5 +38,6 @@ struct ViewerTestAccess {
     static void zoomOffset(ImageViewer &v, int direction, QPoint pos) { v.canvas->zoomAt(direction, pos); }
     static void updateImage(ImageViewer &v) { v.canvas->updateImage(); }
     static void updateInfoDisplay(ImageViewer &v) { v.updateInfoDisplay(); }
+    static void setDialogProvider(ImageViewer &v, DialogProvider *p) { v.fileActions.setDialogProvider(p); }
     static void loadImage(ImageViewer &v, const QString &file) { v.loadImage(file); }
 };

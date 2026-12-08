@@ -27,6 +27,7 @@
 
 #include "appconfig.h"
 #include "bottombar.h"
+#include "fileactions.h"
 #include "imagecanvas.h"
 #include "imagelist.h"
 #include "platform.h"
@@ -103,6 +104,8 @@ private:
     QStringList images;
     int currentImageIndex = 0;
     AppConfig &config;
+    QtDialogProvider defaultDialogs;
+    FileActions fileActions;
 
     bool isCasualMode = false;
     QString casualJsonPath;

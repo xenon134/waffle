@@ -1,5 +1,7 @@
 #include "casualhistory.h"
 
+#include "messages.h"
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -44,24 +46,24 @@ QString CasualHistory::increment(const QString &file)
 {
     QString status;
     const LoadResult loaded = load();
-    if (loaded.error == LoadError::CannotOpen) status = QStringLiteral("Error: Cannot open log file.");
-    if (loaded.error == LoadError::Corrupt) status = QStringLiteral("Error: Log file corrupted on read.");
+    if (loaded.error == LoadError::CannotOpen) status = Messages::historyCannotOpen();
+    if (loaded.error == LoadError::Corrupt) status = Messages::historyCorruptOnRead();
 
     QJsonObject root = loaded.raw;
     const QString nativePath = QDir::toNativeSeparators(file);
     root[nativePath] = root[nativePath].toInt(0) + 1;
 
     if (!QDir().mkpath(QFileInfo(m_path).absolutePath())) {
-        status = QStringLiteral("Error: Failed to create log directory.");
+        status = Messages::historyCannotCreateDirectory();
     } else {
         QFile fileHandle(m_path);
         if (fileHandle.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
             if (fileHandle.write(QJsonDocument(root).toJson(QJsonDocument::Indented)) == -1) {
-                status = QStringLiteral("Error: Failed to write to log file.");
+                status = Messages::historyWriteFailed();
             }
             fileHandle.close();
         } else {
-            status = QStringLiteral("Error: Cannot open log file to save.");
+            status = Messages::historyCannotSave();
         }
     }
     return status;

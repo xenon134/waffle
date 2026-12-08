@@ -2,13 +2,14 @@
 
 #include "casualhistory.h"
 #include "imageloader.h"
+#include "messages.h"
 
 #include <QLoggingCategory>
 
 Q_LOGGING_CATEGORY(waffleCasualLog, "waffle.casual")
 
-ImageViewer::ImageViewer(AppConfig &config) : config(config) {
-    setWindowTitle("Waffle");
+ImageViewer::ImageViewer(AppConfig &config) : config(config), fileActions(config, &defaultDialogs) {
+    setWindowTitle(Messages::appTitle());
     resize(WaffleConstants::DefaultWindowWidth, WaffleConstants::DefaultWindowHeight);
     setStyleSheet(WaffleConstants::BackgroundStyle);
 
@@ -66,9 +67,9 @@ void ImageViewer::startCasualBrowsing()
     const CasualHistory history(casualJsonPath);
     const CasualHistory::LoadResult loaded = history.load();
     if (loaded.error == CasualHistory::LoadError::CannotOpen) {
-        setStatus("Error: Cannot open log file for reading.");
+        setStatus(Messages::historyReadErrorStartup());
     } else if (loaded.error == CasualHistory::LoadError::Corrupt) {
-        setStatus(QString("Error: Log file is corrupted (%1).").arg(loaded.parseError));
+        setStatus(Messages::historyCorruptStartup(loaded.parseError));
     }
     qCDebug(waffleCasualLog) << "History entries:" << loaded.counts.size();
 
@@ -86,7 +87,7 @@ void ImageViewer::startCasualBrowsing()
     if (!images.isEmpty()) {
         loadImage(images[currentImageIndex]);
     } else {
-        canvas->label()->setText("No casual images found.");
+        canvas->label()->setText(Messages::noCasualImagesFound());
     }
 }
 
@@ -96,7 +97,7 @@ void ImageViewer::loadImage(const QString &fileName) {
     if (result.error.isEmpty()) {
         canvas->setPixmap(result.pixmap);
         // Use the original filename for UI metadata, but pixels come from the converted PNG when necessary
-        setWindowTitle(QFileInfo(fileName).fileName() + " - Waffle");
+        setWindowTitle(Messages::imageTitle(QFileInfo(fileName).fileName()));
         setZoomState(ZoomModel::State::Fit);
 
         if (isCasualMode) {
@@ -127,96 +128,36 @@ void ImageViewer::previousImage() {
 
 void ImageViewer::download(bool saveAs) {
     if (images.isEmpty()) return;
-    QString sourcePath = images[currentImageIndex];
-    QString destPath;
-    if (saveAs) {
-        destPath = QFileDialog::getSaveFileName(this, "Save Image", sourcePath);
-        if (destPath.isEmpty()) return;
-    } else {
-        const QString desktopPath = Platform::desktopDirectory();
-        QFileInfo fi(sourcePath);
-        destPath = QDir(desktopPath).filePath(fi.fileName());
-        // If file exists, append number
-        int counter = 1;
-        QString baseName = fi.baseName();
-        QString suffix = fi.suffix();
-        while (QFile::exists(destPath)) {
-            destPath = QDir(desktopPath).filePath(baseName + "_" + QString::number(counter) + "." + suffix);
-            counter++;
-        }
-    }
-    if (QFile::copy(sourcePath, destPath)) {
-        setStatus("Downloaded to " + QFileInfo(destPath).fileName());
-    } else {
-        setStatus("Download failed!");
-    }
+    const QString status = fileActions.download(images[currentImageIndex], saveAs, this);
+    if (!status.isEmpty()) setStatus(status);
 }
 
 void ImageViewer::copyImage() {
-    if (!images.isEmpty()) {
-        QString filePath = images[currentImageIndex];
-        QMimeData *mimeData = new QMimeData;
-        mimeData->setUrls({QUrl::fromLocalFile(filePath)});
-        mimeData->setText(QDir::toNativeSeparators(filePath));
-        
-        QImage img(filePath);
-        if (!img.isNull()) {
-            mimeData->setImageData(img);
-        }
-        QApplication::clipboard()->setMimeData(mimeData);
-        setStatus("Copied to clipboard!");
-    }
+    if (images.isEmpty()) return;
+    setStatus(fileActions.copyImage(images[currentImageIndex]));
 }
 
 void ImageViewer::reloadImage() {
-    if (!images.isEmpty()) {
-        loadImage(images[currentImageIndex]);
-        setStatus("Reloaded!");
-    }
+    if (images.isEmpty()) return;
+    loadImage(images[currentImageIndex]);
+    // Q15: shown even when the reload failed.
+    setStatus(Messages::reloaded());
 }
 
 void ImageViewer::editImage() {
-    if (!images.isEmpty()) {
-        const QString error = Platform::openInEditor(
-            images[currentImageIndex], config.editorCommand());
-        setStatus(error.isEmpty() ? "Opened in editor" : "Fail: " + error);
-    }
+    if (images.isEmpty()) return;
+    setStatus(fileActions.editImage(images[currentImageIndex]));
 }
 
 void ImageViewer::openFileLocation() {
-    if (!images.isEmpty()) {
-        const QString error = Platform::revealInFileManager(images[currentImageIndex]);
-        if (!error.isEmpty()) setStatus("Fail: " + error);
-    }
+    if (images.isEmpty()) return;
+    const QString status = fileActions.openFileLocation(images[currentImageIndex]);
+    if (!status.isEmpty()) setStatus(status);
 }
 
 void ImageViewer::deleteImage() {
-    if (!images.isEmpty()) {
-        const QString filePath = images[currentImageIndex];
-        const Platform::DeleteOutcome outcome = Platform::deleteFile(
-            filePath, config.deleteCommand());
-
-        if (outcome.status == Platform::DeleteOutcome::Deleted) {
-            setStatus("Deleted!");
-        } else if (outcome.status == Platform::DeleteOutcome::TrashUnavailable) {
-            // No trash on this filesystem (e.g. an NTFS/FUSE mount), so ask
-            // before doing something irreversible.
-            const auto answer = QMessageBox::warning(
-                this, "Delete image",
-                QString("The trash is not available for this location.\n\n"
-                        "Delete \"%1\" permanently?").arg(QFileInfo(filePath).fileName()),
-                QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
-            if (answer != QMessageBox::Yes) {
-                setStatus("Delete cancelled");
-            } else if (QFile::remove(filePath)) {
-                setStatus("Deleted!");
-            } else {
-                setStatus("Fail: could not delete " + QFileInfo(filePath).fileName());
-            }
-        } else {
-            setStatus("Fail: " + outcome.message);
-        }
-    }
+    if (images.isEmpty()) return;
+    setStatus(fileActions.deleteImage(images[currentImageIndex], this));
 }
 
 void ImageViewer::changeEvent(QEvent *event) {
@@ -225,32 +166,20 @@ void ImageViewer::changeEvent(QEvent *event) {
 }
 
 void ImageViewer::keyPressEvent(QKeyEvent *event) {
-    if (event->key() == Qt::Key_Left) {
-        previousImage();
-    } else if (event->key() == Qt::Key_Right) {
-        nextImage();
-    } else if (event->key() == Qt::Key_Plus) {
-        canvas->zoomAt(-1, QPoint()); // zoom out
-    } else if (event->key() == Qt::Key_Minus) {
-        canvas->zoomAt(1, QPoint()); // zoom in
-    } else if (event->key() == Qt::Key_1) {
-        setZoomState(ZoomModel::State::One);
-    } else if (event->key() == Qt::Key_S) {
-        if (event->modifiers() & Qt::ControlModifier) {
-            download(true); // save as
-        } else {
-            download(false); // download to desktop
-        }
-    } else if (event->key() == Qt::Key_C) {
-        copyImage();
-    } else if (event->key() == Qt::Key_R) {
-        reloadImage();
-    } else if (event->key() == Qt::Key_E) {
-        editImage();
-    } else if (event->key() == Qt::Key_Delete) {
-        deleteImage();
-    } else {
-        QWidget::keyPressEvent(event);
+    switch (event->key()) {
+    case Qt::Key_Left: previousImage(); break;
+    case Qt::Key_Right: nextImage(); break;
+    // Q04: inverted - '+' zooms out, '-' zooms in, anchored top-left.
+    case Qt::Key_Plus: canvas->zoomAt(-1, QPoint()); break;
+    case Qt::Key_Minus: canvas->zoomAt(1, QPoint()); break;
+    case Qt::Key_1: setZoomState(ZoomModel::State::One); break;
+    // Modifiers do not block the shortcut: Ctrl+S saves as, Ctrl+C copies.
+    case Qt::Key_S: download(event->modifiers() & Qt::ControlModifier); break;
+    case Qt::Key_C: copyImage(); break;
+    case Qt::Key_R: reloadImage(); break;
+    case Qt::Key_E: editImage(); break;
+    case Qt::Key_Delete: deleteImage(); break;
+    default: QWidget::keyPressEvent(event); break;
     }
 }
 

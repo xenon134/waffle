@@ -1,3 +1,4 @@
+#include "fileactions.h"
 #include "imageviewer.h"
 
 #include "support/fake_tool.h"
@@ -74,8 +75,39 @@ private slots:
     // reload
     void reloadShowsReloadedEvenIfLoadFails();
 
+    // fake DialogProvider + pure helpers
+    void deleteWithFakeProvider();
+    void saveAsWithFakeProvider();
+    void uniqueDestinationPure();
+    void imageMimeDataPure();
+
     // string inventory
     void statusStringsExistInBinary();
+};
+
+
+// Injected instead of racing modal dialogs.
+class FakeDialogProvider : public DialogProvider {
+public:
+    bool deleteAnswer = false;
+    QString savePath;
+    int deleteCalls = 0;
+    int saveCalls = 0;
+    QString lastDeleteFileName;
+    QString lastSuggestedPath;
+
+    bool confirmPermanentDelete(const QString &fileName, QWidget *) override
+    {
+        ++deleteCalls;
+        lastDeleteFileName = fileName;
+        return deleteAnswer;
+    }
+    QString askSaveFile(const QString &suggestedPath, QWidget *) override
+    {
+        ++saveCalls;
+        lastSuggestedPath = suggestedPath;
+        return savePath;
+    }
 };
 
 // -------------------------------------------------------------------- copyImage
@@ -599,6 +631,101 @@ void TestActions::reloadShowsReloadedEvenIfLoadFails()
     ViewerTestAccess::reload(viewer);
     // Q15: the status says Reloaded! even though loading failed.
     QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("Reloaded!"));
+}
+
+void TestActions::deleteWithFakeProvider()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QTemporaryDir emptyBin; // no gio/trash-put -> TrashUnavailable
+    QVERIFY(emptyBin.isValid());
+    const QString file = Fixtures::quadrantPng(dir.path());
+    AppConfig config(makeConfig());
+    ImageViewer viewer(config);
+    viewer.showImages({file});
+    TestPath path(emptyBin.path());
+
+    FakeDialogProvider fake;
+    ViewerTestAccess::setDialogProvider(viewer, &fake);
+
+    fake.deleteAnswer = false;
+    ViewerTestAccess::deleteImage(viewer);
+    QCOMPARE(fake.deleteCalls, 1);
+    QCOMPARE(fake.lastDeleteFileName, QStringLiteral("quad.png"));
+    QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("Delete cancelled"));
+    QVERIFY(QFile::exists(file));
+
+    fake.deleteAnswer = true;
+    ViewerTestAccess::deleteImage(viewer);
+    QCOMPARE(fake.deleteCalls, 2);
+    QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("Deleted!"));
+    QVERIFY(!QFile::exists(file));
+}
+
+void TestActions::saveAsWithFakeProvider()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString source = Fixtures::quadrantPng(dir.path());
+    AppConfig config(makeConfig());
+    ImageViewer viewer(config);
+    viewer.showImages({source});
+
+    FakeDialogProvider fake;
+    ViewerTestAccess::setDialogProvider(viewer, &fake);
+    const QString target = QDir(dir.path()).filePath("chosen.png");
+    fake.savePath = target;
+
+    ViewerTestAccess::download(viewer, true);
+    QCOMPARE(fake.saveCalls, 1);
+    QCOMPARE(fake.lastSuggestedPath, source);
+    QVERIFY(QFile::exists(target));
+    QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("Downloaded to chosen.png"));
+
+    // Cancelling (empty answer) leaves the status alone.
+    fake.savePath.clear();
+    const QString before = ViewerTestAccess::statusText(viewer);
+    ViewerTestAccess::download(viewer, true);
+    QCOMPARE(fake.saveCalls, 2);
+    QCOMPARE(ViewerTestAccess::statusText(viewer), before);
+}
+
+void TestActions::uniqueDestinationPure()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+
+    QCOMPARE(uniqueDestination(dir.path(), "a.png"), QDir(dir.path()).filePath("a.png"));
+    for (const char *name : {"a.png", "a_1.png"}) {
+        QFile file(QDir(dir.path()).filePath(QLatin1String(name)));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+    }
+    QCOMPARE(uniqueDestination(dir.path(), "a.png"), QDir(dir.path()).filePath("a_2.png"));
+
+    // Q13: baseName() stops at the first dot, suffix-less names get a trailing dot.
+    {
+        QFile file(QDir(dir.path()).filePath("my.photo.jpg"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+    }
+    QCOMPARE(uniqueDestination(dir.path(), "my.photo.jpg"), QDir(dir.path()).filePath("my_1.jpg"));
+    {
+        QFile file(QDir(dir.path()).filePath("name"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+    }
+    QCOMPARE(uniqueDestination(dir.path(), "name"), QDir(dir.path()).filePath("name_1."));
+}
+
+void TestActions::imageMimeDataPure()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString file = Fixtures::quadrantPng(dir.path());
+
+    QScopedPointer<QMimeData> mime(imageMimeData(file));
+    QCOMPARE(mime->urls(), QList<QUrl>{QUrl::fromLocalFile(file)});
+    QCOMPARE(mime->text(), QDir::toNativeSeparators(file));
+    QVERIFY(mime->hasImage());
+    QCOMPARE(mime->imageData().value<QImage>(), QImage(file));
 }
 
 // -------------------------------------------------------------- string inventory
