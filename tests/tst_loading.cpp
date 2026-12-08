@@ -142,7 +142,7 @@ void TestLoading::nativePngLoad()
     viewer.showImages({png, other});
 
     QCOMPARE(windowTitleOf(viewer), QStringLiteral("quad.png - Waffle"));
-    QCOMPARE(ViewerTestAccess::zoomState(viewer), ImageViewer::ZoomState::Fit);
+    QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::Fit);
     QCOMPARE(ViewerTestAccess::originalPixmap(viewer).size(), QSize(8, 8));
 }
 
@@ -158,7 +158,7 @@ void TestLoading::nativeJpegLoad()
 
     QCOMPARE(windowTitleOf(viewer), QStringLiteral("solid.jpg - Waffle"));
     QCOMPARE(ViewerTestAccess::originalPixmap(viewer).size(), QSize(16, 9));
-    QCOMPARE(ViewerTestAccess::zoomState(viewer), ImageViewer::ZoomState::Fit);
+    QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::Fit);
 }
 
 void TestLoading::infoLabelFormat()
@@ -174,7 +174,7 @@ void TestLoading::infoLabelFormat()
     viewer.resize(1043, 600);
     viewer.show();
     QCoreApplication::processEvents();
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::Fit);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::Fit);
 
     // "i/N   z.zzzx   W x H": three spaces between fields, three decimals.
     const QString text = ViewerTestAccess::leftText(viewer);
@@ -182,7 +182,7 @@ void TestLoading::infoLabelFormat()
              qPrintable(text));
 
     // 1:1 gives the exact zoom value.
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
     QCOMPARE(ViewerTestAccess::leftText(viewer), QStringLiteral("1/2   1.000x   8 x 8"));
 }
 
@@ -286,7 +286,7 @@ void TestLoading::alphaCompositedOnWhite()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     viewer.showImages({alpha});
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
 
     const QImage shown = labelImage(viewer);
     QVERIFY(!shown.isNull());
@@ -312,8 +312,8 @@ void TestLoading::alphaInFitAndCustom()
     viewer.show();
     QCoreApplication::processEvents();
 
-    for (const auto state : {ImageViewer::ZoomState::Fit, ImageViewer::ZoomState::Custom}) {
-        if (state == ImageViewer::ZoomState::Custom)
+    for (const auto state : {ZoomModel::State::Fit, ZoomModel::State::Custom}) {
+        if (state == ZoomModel::State::Custom)
             ViewerTestAccess::zoomOffset(viewer, 1, QPoint(10, 10));
         else
             ViewerTestAccess::setZoomState(viewer, state);

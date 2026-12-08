@@ -4,7 +4,6 @@
 #include <QAction>
 #include <QClipboard>
 #include <QCloseEvent>
-#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
@@ -14,18 +13,9 @@
 #include <QLabel>
 #include <QMenu>
 #include <QMessageBox>
-#include <QCursor>
 #include <QMimeData>
-#include <QMouseEvent>
-#include <QPainter>
-#include <QPixmap>
-#include <QProcess>
 #include <QPushButton>
 #include <QResizeEvent>
-#include <QScrollArea>
-#include <QScrollBar>
-#include <QSettings>
-#include <QStandardPaths>
 #include <QStringList>
 #include <QTimer>
 #include <QUrl>
@@ -33,25 +23,19 @@
 #include <QWheelEvent>
 #include <QWidget>
 
-#include <QVector>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QSet>
-#include <QTextStream>
-#include <map>
-#include <algorithm>
 #include <random>
+
 #include "appconfig.h"
-#include "platform.h"
+#include "imagecanvas.h"
 #include "imagelist.h"
+#include "platform.h"
+#include "zoommodel.h"
 
 // Named UI constants. Values are unchanged from the pre-refactor code.
 namespace WaffleConstants {
 inline constexpr int DefaultWindowWidth = 1043;
 inline constexpr int DefaultWindowHeight = 600;
 inline constexpr int BottomBarHeight = 50;
-inline constexpr double ZoomStep = 1.08383;
-inline constexpr double FastTransformZoom = 4.0;
 inline const QString BackgroundStyle = QStringLiteral("background-color: #eef3fa; color: black;");
 inline const QString BottomBarStyle = QStringLiteral("background-color: #EEF3FA; color: white;");
 inline const QString ButtonStyle = QStringLiteral("background-color: #fff; color: black; border: 1px solid #cccccc; padding: 5px 15px; border-radius: 3px;");
@@ -67,8 +51,6 @@ class ImageViewer : public QWidget {
     friend struct ViewerTestAccess;
 #endif
 public:
-    enum class ZoomState { Fit, One, Custom };
-
     explicit ImageViewer(AppConfig &config);
 
     void showImages(const QStringList &fileNames);
@@ -101,8 +83,6 @@ protected:
 
     void showEvent(QShowEvent *event) override;
 
-    bool eventFilter(QObject *obj, QEvent *event) override;
-
     void resizeEvent(QResizeEvent *event) override;
 
     void wheelEvent(QWheelEvent *event) override;
@@ -116,28 +96,20 @@ private:
     // (F11, OS/window-manager fullscreen, window menu, ...).
     void updateFullscreenUi();
 
-    void zoomOffset(int direction, QPoint mousePos);
-
-    void setZoomState(ZoomState state);
-
-    void updateImage();
+    void setZoomState(ZoomModel::State state);
 
     void updateInfoDisplay();
 
-    QLabel *imageLabel = nullptr;
-    QScrollArea *scrollArea = nullptr;
+    void showContextMenu(const QPoint &globalPos);
+
+    ImageCanvas *canvas = nullptr;
     QWidget *bottomBar = nullptr;
     QLabel *infoLabelLeft = nullptr;
     QLabel *infoLabelRight = nullptr;
-    QPixmap originalPixmap;
-    ZoomState zoomState = ZoomState::Fit;
-    double zoomLevel = 1.0;
     QStringList images;
     int currentImageIndex = 0;
-    QPoint lastMousePos;
-    bool isPanning = false;
     AppConfig &config;
-    
+
     bool isCasualMode = false;
     QString casualJsonPath;
 };

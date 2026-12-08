@@ -116,7 +116,7 @@ void TestZoom::sizesForExtremeImages()
 
     // Fit: the label pixmap matches the reference scaling for the viewport.
     const QSize viewport = viewportSize(viewer);
-    QCOMPARE(ViewerTestAccess::zoomState(viewer), ImageViewer::ZoomState::Fit);
+    QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::Fit);
     const QPixmap expected = ViewerTestAccess::originalPixmap(viewer).scaled(
         viewport, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     Q_UNUSED(expected); // transform may be Fast; just check it is a sane fit size
@@ -124,10 +124,10 @@ void TestZoom::sizesForExtremeImages()
     QVERIFY(ViewerTestAccess::imageLabel(viewer)->pixmap().width() <= viewport.width());
 
     // One and Custom never crash and keep the original size at 1:1.
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
     QCOMPARE(ViewerTestAccess::imageLabel(viewer)->pixmap().size(), imageSize);
     ViewerTestAccess::zoomOffset(viewer, 1, QPoint(10, 10));
-    QCOMPARE(ViewerTestAccess::zoomState(viewer), ImageViewer::ZoomState::Custom);
+    QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::Custom);
     QVERIFY(!ViewerTestAccess::imageLabel(viewer)->pixmap().isNull());
 }
 
@@ -186,9 +186,9 @@ void TestZoom::oneKeyOneButtonFitButton()
     showViewer(viewer, Fixtures::quadrantPng(dir.path()));
 
     QTest::keyClick(&viewer, Qt::Key_1);
-    QCOMPARE(ViewerTestAccess::zoomState(viewer), ImageViewer::ZoomState::One);
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::Fit);
-    QCOMPARE(ViewerTestAccess::zoomState(viewer), ImageViewer::ZoomState::Fit);
+    QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::Fit);
+    QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::Fit);
 }
 
 // ----------------------------------------------------------------------- wheel
@@ -200,10 +200,10 @@ void TestZoom::wheelStepIsExact()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 4, 4));
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
 
     UiDriver::sendWheel(ViewerTestAccess::scrollArea(viewer)->viewport(), QPoint(10, 10), 120);
-    QCOMPARE(ViewerTestAccess::zoomState(viewer), ImageViewer::ZoomState::Custom);
+    QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::Custom);
     QVERIFY(qAbs(ViewerTestAccess::zoomLevel(viewer) - 1.08383) < 1e-9);
 
     // The delta size does not matter, only its sign.
@@ -218,7 +218,7 @@ void TestZoom::wheelUpDownSymmetric()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 4, 4));
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
 
     QWidget *viewport = ViewerTestAccess::scrollArea(viewer)->viewport();
     UiDriver::sendWheel(viewport, QPoint(5, 5), 120);
@@ -233,7 +233,7 @@ void TestZoom::wheelMinimumClamp()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 4, 4));
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
 
     QWidget *viewport = ViewerTestAccess::scrollArea(viewer)->viewport();
     for (int i = 0; i < 100; ++i) UiDriver::sendWheel(viewport, QPoint(5, 5), -120);
@@ -250,17 +250,17 @@ void TestZoom::wheelZeroAndHorizontalDeltaIgnored()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 4, 4));
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
 
     QWidget *viewport = ViewerTestAccess::scrollArea(viewer)->viewport();
     UiDriver::sendWheel(viewport, QPoint(5, 5), 0);
-    QCOMPARE(ViewerTestAccess::zoomState(viewer), ImageViewer::ZoomState::One);
+    QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::One);
     QCOMPARE(ViewerTestAccess::zoomLevel(viewer), 1.0);
 
     QWheelEvent horizontal(QPointF(5, 5), QPointF(viewport->mapToGlobal(QPoint(5, 5))), QPoint(), QPoint(120, 0),
                            Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
     QApplication::sendEvent(viewport, &horizontal);
-    QCOMPARE(ViewerTestAccess::zoomState(viewer), ImageViewer::ZoomState::One);
+    QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::One);
     QCOMPARE(ViewerTestAccess::zoomLevel(viewer), 1.0);
 }
 
@@ -271,13 +271,13 @@ void TestZoom::wheelFromFitStartsAtDisplayedWidth()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::quadrantPng(dir.path()));
-    QCOMPARE(ViewerTestAccess::zoomState(viewer), ImageViewer::ZoomState::Fit);
+    QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::Fit);
 
     const double displayedWidth = ViewerTestAccess::imageLabel(viewer)->pixmap().width();
     const double oldZoom = displayedWidth / 8.0;
 
     UiDriver::sendWheel(ViewerTestAccess::scrollArea(viewer)->viewport(), QPoint(10, 10), 120);
-    QCOMPARE(ViewerTestAccess::zoomState(viewer), ImageViewer::ZoomState::Custom);
+    QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::Custom);
     QVERIFY(qAbs(ViewerTestAccess::zoomLevel(viewer) - oldZoom * 1.08383) < 1e-9);
 }
 
@@ -288,7 +288,7 @@ void TestZoom::wheelAnchorInvariant()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 1000, 800));
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
 
     QWidget *viewport = ViewerTestAccess::scrollArea(viewer)->viewport();
     QScrollBar *hBar = ViewerTestAccess::scrollArea(viewer)->horizontalScrollBar();
@@ -328,7 +328,7 @@ void TestZoom::wheelSmallImageKeepsScrollAtZero()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::quadrantPng(dir.path()));
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
 
     QScrollBar *hBar = ViewerTestAccess::scrollArea(viewer)->horizontalScrollBar();
     QScrollBar *vBar = ViewerTestAccess::scrollArea(viewer)->verticalScrollBar();
@@ -346,7 +346,7 @@ void TestZoom::unboundedZoomOnTinyImage()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 4, 4));
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
 
     QWidget *viewport = ViewerTestAccess::scrollArea(viewer)->viewport();
     for (int i = 0; i < 100; ++i) UiDriver::sendWheel(viewport, QPoint(2, 2), 120);
@@ -363,7 +363,7 @@ void TestZoom::keyboardZoomIsInvertedAndAnchorsTopLeft()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 1000, 800));
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
     QScrollBar *hBar = ViewerTestAccess::scrollArea(viewer)->horizontalScrollBar();
     QScrollBar *vBar = ViewerTestAccess::scrollArea(viewer)->verticalScrollBar();
     hBar->setValue(50);
@@ -427,7 +427,7 @@ void TestZoom::resizeRefitsOnlyInFit()
     const QSize afterFit = ViewerTestAccess::imageLabel(viewer)->pixmap().size();
     QVERIFY(afterFit != before); // refitted
 
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
     const QSize oneBefore = ViewerTestAccess::imageLabel(viewer)->pixmap().size();
     viewer.resize(viewer.width() / 2, viewer.height() / 2);
     QCoreApplication::processEvents();
@@ -459,7 +459,7 @@ void TestZoom::panMovesScrollbarsOppositeToMouse()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 1000, 800));
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
     QScrollBar *hBar = ViewerTestAccess::scrollArea(viewer)->horizontalScrollBar();
     QScrollBar *vBar = ViewerTestAccess::scrollArea(viewer)->verticalScrollBar();
     hBar->setValue(0);
@@ -478,7 +478,7 @@ void TestZoom::panOnlyWithLeftButton()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 1000, 800));
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
     QScrollBar *hBar = ViewerTestAccess::scrollArea(viewer)->horizontalScrollBar();
     hBar->setValue(0);
 
@@ -496,7 +496,7 @@ void TestZoom::panCursorShapes()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 1000, 800));
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
 
     QWidget *viewport = ViewerTestAccess::scrollArea(viewer)->viewport();
     UiDriver::sendMouse(viewport, QEvent::MouseButtonPress, QPoint(400, 300));
@@ -512,7 +512,7 @@ void TestZoom::panNoMovementWhenImageFits()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 4, 4));
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
     QScrollBar *hBar = ViewerTestAccess::scrollArea(viewer)->horizontalScrollBar();
 
     UiDriver::pressMoveRelease(ViewerTestAccess::scrollArea(viewer)->viewport(), QPoint(400, 300), QPoint(200, 100));
@@ -526,7 +526,7 @@ void TestZoom::panReleaseOutsideViewport()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 1000, 800));
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
 
     QWidget *viewport = ViewerTestAccess::scrollArea(viewer)->viewport();
     UiDriver::sendMouse(viewport, QEvent::MouseButtonPress, QPoint(400, 300));
@@ -572,7 +572,7 @@ void TestZoom::fullscreenKeepsCustomSize()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::quadrantPng(dir.path()));
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
     const QSize oneSize = ViewerTestAccess::imageLabel(viewer)->pixmap().size();
 
     viewer.showFullScreen();

@@ -15,6 +15,8 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QCryptographicHash>
+#include <QScrollBar>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -143,7 +145,7 @@ void TestQuirks::quirk_Q04_plusZoomsOutMinusZoomsInTopLeftAnchor()
     viewer.show();
     viewer.showImages({Fixtures::solidPng(dir.path(), 1000, 800)});
     QCoreApplication::processEvents();
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
 
     QScrollBar *hBar = ViewerTestAccess::scrollArea(viewer)->horizontalScrollBar();
     hBar->setValue(50);
@@ -168,7 +170,7 @@ void TestQuirks::quirk_Q05_wheelStepSignOnlyNoMaximum()
     viewer.show();
     viewer.showImages({Fixtures::solidPng(dir.path(), 4, 4)});
     QCoreApplication::processEvents();
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
     QWidget *viewport = ViewerTestAccess::scrollArea(viewer)->viewport();
 
     UiDriver::sendWheel(viewport, QPoint(2, 2), 120);
@@ -198,7 +200,7 @@ void TestQuirks::quirk_Q06_smallImageAnchorApproximate()
     viewer.show();
     viewer.showImages({Fixtures::quadrantPng(dir.path())});
     QCoreApplication::processEvents();
-    ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
 
     QScrollBar *hBar = ViewerTestAccess::scrollArea(viewer)->horizontalScrollBar();
     QScrollBar *vBar = ViewerTestAccess::scrollArea(viewer)->verticalScrollBar();

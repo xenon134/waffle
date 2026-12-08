@@ -16,17 +16,8 @@ ImageViewer::ImageViewer(AppConfig &config) : config(config) {
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->setSpacing(0);
 
-    imageLabel = new QLabel;
-    imageLabel->setAlignment(Qt::AlignCenter);
-
-    scrollArea = new QScrollArea;
-    scrollArea->setWidget(imageLabel);
-    scrollArea->setAlignment(Qt::AlignCenter);
-    scrollArea->setWidgetResizable(false);
-    scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    scrollArea->viewport()->installEventFilter(this);
-    mainLayout->addWidget(scrollArea);
+    canvas = new ImageCanvas;
+    mainLayout->addWidget(canvas);
 
     bottomBar = new QWidget;
     bottomBar->setFixedHeight(WaffleConstants::BottomBarHeight);
@@ -63,7 +54,6 @@ ImageViewer::ImageViewer(AppConfig &config) : config(config) {
     btnCopy->setFocusPolicy(Qt::NoFocus);
     btnEdit->setFocusPolicy(Qt::NoFocus);
     btnDelete->setFocusPolicy(Qt::NoFocus);
-    scrollArea->setFocusPolicy(Qt::NoFocus);
     
     const QString btnStyle = WaffleConstants::ButtonStyle;
     btnPrev->setStyleSheet(btnStyle);
@@ -95,13 +85,16 @@ ImageViewer::ImageViewer(AppConfig &config) : config(config) {
     
     mainLayout->addWidget(bottomBar);
 
+    connect(canvas, &ImageCanvas::zoomChanged, this, &ImageViewer::updateInfoDisplay);
+    connect(canvas, &ImageCanvas::contextMenuRequested, this, &ImageViewer::showContextMenu);
+
     connect(btnPrev, &QPushButton::clicked, this, &ImageViewer::previousImage);
     connect(btnNext, &QPushButton::clicked, this, &ImageViewer::nextImage);
     connect(btnFit, &QPushButton::clicked, this, [this]() {
-        setZoomState(ZoomState::Fit);
+        setZoomState(ZoomModel::State::Fit);
     });
     connect(btnOne, &QPushButton::clicked, this, [this]() {
-        setZoomState(ZoomState::One);
+        setZoomState(ZoomModel::State::One);
     });
     connect(btnCopy, &QPushButton::clicked, this, &ImageViewer::copyImage);
     connect(btnEdit, &QPushButton::clicked, this, &ImageViewer::editImage);
@@ -159,7 +152,7 @@ void ImageViewer::startCasualBrowsing()
     if (!images.isEmpty()) {
         loadImage(images[currentImageIndex]);
     } else {
-        imageLabel->setText("No casual images found.");
+        canvas->label()->setText("No casual images found.");
     }
 }
 
@@ -167,10 +160,10 @@ void ImageViewer::loadImage(const QString &fileName) {
     const LoadResult result = ImageLoader::load(fileName, config);
 
     if (result.error.isEmpty()) {
-        originalPixmap = result.pixmap;
+        canvas->setPixmap(result.pixmap);
         // Use the original filename for UI metadata, but pixels come from the converted PNG when necessary
         setWindowTitle(QFileInfo(fileName).fileName() + " - Waffle");
-        setZoomState(ZoomState::Fit);
+        setZoomState(ZoomModel::State::Fit);
 
         if (isCasualMode) {
             const QString status = CasualHistory(casualJsonPath).increment(fileName);
@@ -180,9 +173,9 @@ void ImageViewer::loadImage(const QString &fileName) {
         // Q09: an open/convert failure leaves the previous pixmap untouched,
         // a decode failure nulls it exactly like QPixmap::load did.
         if (result.status == LoadResult::Status::DecodeFailed) {
-            originalPixmap = result.pixmap;
+            canvas->setPixmap(result.pixmap);
         }
-        imageLabel->setText(result.error);
+        canvas->label()->setText(result.error);
     }
 }
 
@@ -303,11 +296,11 @@ void ImageViewer::keyPressEvent(QKeyEvent *event) {
     } else if (event->key() == Qt::Key_Right) {
         nextImage();
     } else if (event->key() == Qt::Key_Plus) {
-        zoomOffset(-1, QPoint()); // zoom out
+        canvas->zoomAt(-1, QPoint()); // zoom out
     } else if (event->key() == Qt::Key_Minus) {
-        zoomOffset(1, QPoint()); // zoom in
+        canvas->zoomAt(1, QPoint()); // zoom in
     } else if (event->key() == Qt::Key_1) {
-        setZoomState(ZoomState::One);
+        setZoomState(ZoomModel::State::One);
     } else if (event->key() == Qt::Key_S) {
         if (event->modifiers() & Qt::ControlModifier) {
             download(true); // save as
@@ -341,72 +334,22 @@ void ImageViewer::showEvent(QShowEvent *event) {
     QWidget::showEvent(event);
     // Force an update once the layout and viewport have their final initial sizes calculated
     QTimer::singleShot(0, this, [this]() {
-        if (zoomState == ZoomState::Fit) {
-            updateImage();
+        if (canvas->zoom().state() == ZoomModel::State::Fit) {
+            canvas->updateImage();
         }
     });
 }
 
-bool ImageViewer::eventFilter(QObject *obj, QEvent *event) {
-    if (obj == scrollArea->viewport()) {
-        if (event->type() == QEvent::MouseButtonPress) {
-            auto *mouseEv = static_cast<QMouseEvent*>(event);
-            if (mouseEv->button() == Qt::LeftButton) {
-                isPanning = true;
-                lastMousePos = mouseEv->pos();
-                scrollArea->setCursor(Qt::ClosedHandCursor);
-                return true;
-            }
-        } else if (event->type() == QEvent::MouseMove) {
-            auto *mouseEv = static_cast<QMouseEvent*>(event);
-            if (isPanning) {
-                QPoint delta = mouseEv->pos() - lastMousePos;
-                lastMousePos = mouseEv->pos();
-                scrollArea->horizontalScrollBar()->setValue(scrollArea->horizontalScrollBar()->value() - delta.x());
-                scrollArea->verticalScrollBar()->setValue(scrollArea->verticalScrollBar()->value() - delta.y());
-                return true;
-            }
-        } else if (event->type() == QEvent::MouseButtonRelease) {
-            auto *mouseEv = static_cast<QMouseEvent*>(event);
-            if (mouseEv->button() == Qt::LeftButton) {
-                isPanning = false;
-                scrollArea->setCursor(Qt::ArrowCursor);
-                return true;
-            }
-        } else if (event->type() == QEvent::Wheel) {
-            auto *wheelEv = static_cast<QWheelEvent*>(event);
-            // forward to our wheelEvent so we can use viewport-relative coords
-            this->wheelEvent(wheelEv);
-            return true;
-        } else if (event->type() == QEvent::ContextMenu) {
-            QMenu menu(this);
-            menu.setStyleSheet("QMenu { border: 1px solid #ccc; } QMenu::item { padding: 5px 25px 5px 20px; } QMenu::item:selected { background-color: #e0e0e0; color: black; }");
-            QAction *openLocationAction = menu.addAction("Open file location");
-            QAction *reloadAction = menu.addAction("Reload");
-            
-            QAction *selectedAction = menu.exec(QCursor::pos());
-            if (selectedAction == openLocationAction) {
-                openFileLocation();
-            } else if (selectedAction == reloadAction) {
-                reloadImage();
-            }
-            return true;
-        }
-    }
-    return QWidget::eventFilter(obj, event);
-}
-
 void ImageViewer::resizeEvent(QResizeEvent *event) {
     QWidget::resizeEvent(event);
-    if (zoomState == ZoomState::Fit) {
-        updateImage();
+    if (canvas->zoom().state() == ZoomModel::State::Fit) {
+        canvas->updateImage();
     }
 }
 
 void ImageViewer::wheelEvent(QWheelEvent *event) {
-    // Mouse position relative to the scrollArea viewport
-    QPoint mousePos = event->position().toPoint();
-    zoomOffset(event->angleDelta().y(), mousePos);
+    // Position is passed through unchanged (viewer coordinates) - Q05/Q06.
+    canvas->zoomAt(event->angleDelta().y(), event->position().toPoint());
 }
 
 void ImageViewer::setStatus(const QString &text) {
@@ -416,120 +359,43 @@ void ImageViewer::setStatus(const QString &text) {
 void ImageViewer::updateFullscreenUi() {
     const bool fullscreen = isFullScreen();
     if (bottomBar) bottomBar->setVisible(!fullscreen);
-    if (scrollArea) scrollArea->setFrameShape(fullscreen ? QFrame::NoFrame : QFrame::StyledPanel);
-    if (zoomState == ZoomState::Fit) updateImage();
+    if (canvas) canvas->setFrameShape(fullscreen ? QFrame::NoFrame : QFrame::StyledPanel);
+    if (canvas && canvas->zoom().state() == ZoomModel::State::Fit) canvas->updateImage();
 }
 
-void ImageViewer::zoomOffset(int direction, QPoint mousePos) {
-    if (originalPixmap.isNull()) return;
-    // 1. Determine old zoom
-    double oldZoom;
-    if (zoomState == ZoomState::Fit) {
-        oldZoom = (double)imageLabel->pixmap().width() / originalPixmap.width();
-    } else if (zoomState == ZoomState::One) {
-        oldZoom = 1.0;
-    } else {
-        oldZoom = zoomLevel;
-    }
-
-    // 2. Capture current scrollbar positions
-    QPoint oldScroll(scrollArea->horizontalScrollBar()->value(), scrollArea->verticalScrollBar()->value());
-
-    // 3. Compute image coordinate under the mouse (in original pixmap space)
-    QPointF imagePos = QPointF(mousePos + oldScroll) / oldZoom;
-
-    // 4. Compute new zoom level
-    if (direction > 0) {
-        zoomLevel = oldZoom * WaffleConstants::ZoomStep;
-    } else if (direction < 0) {
-        zoomLevel = oldZoom / WaffleConstants::ZoomStep;
-
-        // you cannot reduce an image smaller than a single indivisble pixel
-        double minZoom = 1.0 / std::min(originalPixmap.width(), originalPixmap.height());
-        if (zoomLevel < minZoom) zoomLevel = minZoom;
-    } else { return; }
-
-    zoomState = ZoomState::Custom;
-
-    // 5. Apply the new scale first so scroll ranges update
-    updateImage();
-
-    // 6. Compute new content position for the same image point and set scrollbars
-    QPointF newContentPos = imagePos * zoomLevel;
-    scrollArea->horizontalScrollBar()->setValue(static_cast<int>(newContentPos.x() - mousePos.x()));
-    scrollArea->verticalScrollBar()->setValue(static_cast<int>(newContentPos.y() - mousePos.y()));
-}
-
-void ImageViewer::setZoomState(ZoomState state) {
-    zoomState = state;
-    if (state == ZoomState::One) {
-        zoomLevel = 1.0;
-    }
-    updateImage();
-}
-
-void ImageViewer::updateImage() {
-    if (originalPixmap.isNull()) return;
-
-    QPixmap scaledPixmap;
-    if (zoomState == ZoomState::Fit) {
-        QSize viewportSize = scrollArea->viewport()->size();
-
-        // Calculate the effective zoom ratio for Fit mode
-        double ratioW = (double)viewportSize.width() / originalPixmap.width();
-        double ratioH = (double)viewportSize.height() / originalPixmap.height();
-        double effectiveZoom = std::min(ratioW, ratioH);
-
-        scaledPixmap = originalPixmap.scaled(viewportSize, Qt::KeepAspectRatio,
-            effectiveZoom > WaffleConstants::FastTransformZoom ? Qt::FastTransformation : Qt::SmoothTransformation);
-    } else if (zoomState == ZoomState::One) {
-        scaledPixmap = originalPixmap;
-    } else {
-        QSize newSize = originalPixmap.size() * zoomLevel;
-        if (newSize.width() < 1) newSize.setWidth(1);
-        if (newSize.height() < 1) newSize.setHeight(1);
-        scaledPixmap = originalPixmap.scaled(newSize, Qt::KeepAspectRatio,
-            zoomLevel > WaffleConstants::FastTransformZoom ? (Qt::FastTransformation): (Qt::SmoothTransformation));
-    }
-
-    // Handle RGBA images by adding a white background
-    if (scaledPixmap.hasAlpha()) {
-        QPixmap background(scaledPixmap.size());
-        background.fill(Qt::white);
-        QPainter painter(&background);
-        painter.drawPixmap(0, 0, scaledPixmap);
-        painter.end();
-        scaledPixmap = background;
-    }
-
-    imageLabel->setPixmap(scaledPixmap);
-    imageLabel->resize(scaledPixmap.size());
-
-    updateInfoDisplay();
+void ImageViewer::setZoomState(ZoomModel::State state) {
+    canvas->setZoomState(state);
 }
 
 void ImageViewer::updateInfoDisplay() {
-    if (originalPixmap.isNull()) {
+    if (canvas->pixmap().isNull()) {
         infoLabelLeft->clear();
         infoLabelRight->clear();
         return;
     }
 
     // Current image index / total images
-    QString indexStr = QString("%1/%2").arg(currentImageIndex + 1).arg(images.size());
+    const QString indexStr = QString("%1/%2").arg(currentImageIndex + 1).arg(images.size());
 
-    // Zoom level calculation
-    double actualZoom;
-    if (zoomState == ZoomState::Fit) {
-        actualZoom = (double)imageLabel->pixmap().width() / originalPixmap.width();
-    } else if (zoomState == ZoomState::One) {
-        actualZoom = 1.0;
-    } else {
-        actualZoom = zoomLevel;
-    }
-
-    QString zoomStr = QString("%1x").arg(actualZoom, 0, 'f', 3);
-    QString resolutionStr = QString("%1 x %2").arg(originalPixmap.width()).arg(originalPixmap.height());
+    // One effective zoom for the zoom handler and the label (Q07).
+    const double actualZoom = canvas->zoom().effectiveZoom(canvas->label()->pixmap().width(),
+                                                          canvas->pixmap().width());
+    const QString zoomStr = QString("%1x").arg(actualZoom, 0, 'f', 3);
+    const QString resolutionStr = QString("%1 x %2").arg(canvas->pixmap().width()).arg(canvas->pixmap().height());
 
     infoLabelLeft->setText(QString("%1   %2   %3").arg(indexStr, zoomStr, resolutionStr));
+}
+
+void ImageViewer::showContextMenu(const QPoint &globalPos) {
+    QMenu menu(this);
+    menu.setStyleSheet("QMenu { border: 1px solid #ccc; } QMenu::item { padding: 5px 25px 5px 20px; } QMenu::item:selected { background-color: #e0e0e0; color: black; }");
+    QAction *openLocationAction = menu.addAction("Open file location");
+    QAction *reloadAction = menu.addAction("Reload");
+
+    QAction *selectedAction = menu.exec(globalPos);
+    if (selectedAction == openLocationAction) {
+        openFileLocation();
+    } else if (selectedAction == reloadAction) {
+        reloadImage();
+    }
 }

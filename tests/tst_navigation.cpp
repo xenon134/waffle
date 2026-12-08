@@ -135,9 +135,9 @@ void TestNavigation::navigationResetsZoomToFit()
     viewer.showImages({Fixtures::quadrantPng(dir.path(), "a.png"), Fixtures::quadrantPng(dir.path(), "b.png")});
 
     ViewerTestAccess::zoomOffset(viewer, 1, QPoint(5, 5));
-    QCOMPARE(ViewerTestAccess::zoomState(viewer), ImageViewer::ZoomState::Custom);
+    QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::Custom);
     viewer.nextImage();
-    QCOMPARE(ViewerTestAccess::zoomState(viewer), ImageViewer::ZoomState::Fit);
+    QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::Fit);
 }
 
 void TestNavigation::brokenEntryDoesNotBlock()
@@ -275,9 +275,9 @@ void TestNavigation::toolbarButtonsTriggerActions()
     QCOMPARE(ViewerTestAccess::currentIndex(viewer), 0);
 
     QTest::mouseClick(buttonWithText(viewer, "1:1"), Qt::LeftButton);
-    QCOMPARE(ViewerTestAccess::zoomState(viewer), ImageViewer::ZoomState::One);
+    QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::One);
     QTest::mouseClick(buttonWithText(viewer, QString::fromUtf8("\u26f6")), Qt::LeftButton);
-    QCOMPARE(ViewerTestAccess::zoomState(viewer), ImageViewer::ZoomState::Fit);
+    QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::Fit);
 
     QApplication::clipboard()->clear();
     QTest::mouseClick(buttonWithText(viewer, QString::fromUtf8("\u2398")), Qt::LeftButton);
