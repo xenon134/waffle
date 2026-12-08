@@ -36,7 +36,6 @@
 #include <QVector>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QRandomGenerator>
 #include <QSet>
 #include <QTextStream>
 #include <map>
@@ -44,6 +43,21 @@
 #include <random>
 #include "platform.h"
 #include "imagelist.h"
+
+// Named UI constants. Values are unchanged from the pre-refactor code.
+namespace WaffleConstants {
+inline constexpr int DefaultWindowWidth = 1043;
+inline constexpr int DefaultWindowHeight = 600;
+inline constexpr int BottomBarHeight = 50;
+inline constexpr double ZoomStep = 1.08383;
+inline constexpr double FastTransformZoom = 4.0;
+inline constexpr int HashChunkSize = 8192;
+inline const QString BackgroundStyle = QStringLiteral("background-color: #eef3fa; color: black;");
+inline const QString BottomBarStyle = QStringLiteral("background-color: #EEF3FA; color: white;");
+inline const QString ButtonStyle = QStringLiteral("background-color: #fff; color: black; border: 1px solid #cccccc; padding: 5px 15px; border-radius: 3px;");
+inline const QString InfoLeftStyle = QStringLiteral("font-family: 'Courier New', monospace; color: black; font-size: 18px;");
+inline const QString InfoRightStyle = QStringLiteral("color: black; font-size: 18px;");
+} // namespace WaffleConstants
 
 class ImageViewer : public QWidget {
 #ifdef WAFFLE_TESTING
@@ -82,8 +96,8 @@ public:
 
     ImageViewer() {
         setWindowTitle("Waffle");
-        resize(1043, 600);
-        setStyleSheet("background-color: #eef3fa; color: black;");
+        resize(WaffleConstants::DefaultWindowWidth, WaffleConstants::DefaultWindowHeight);
+        setStyleSheet(WaffleConstants::BackgroundStyle);
 
         auto *mainLayout = new QVBoxLayout(this);
         mainLayout->setContentsMargins(0, 0, 0, 0);
@@ -102,14 +116,14 @@ public:
         mainLayout->addWidget(scrollArea);
 
         bottomBar = new QWidget;
-        bottomBar->setFixedHeight(50);
-        bottomBar->setStyleSheet("background-color: #EEF3FA; color: white;");
+        bottomBar->setFixedHeight(WaffleConstants::BottomBarHeight);
+        bottomBar->setStyleSheet(WaffleConstants::BottomBarStyle);
         auto *bottomLayout = new QHBoxLayout(bottomBar);
         bottomLayout->setContentsMargins(10, 0, 10, 0);
 
         // Left info zone (between left edge and buttons)
         infoLabelLeft = new QLabel;
-        infoLabelLeft->setStyleSheet("font-family: 'Courier New', monospace; color: black; font-size: 18px;");
+        infoLabelLeft->setStyleSheet(WaffleConstants::InfoLeftStyle);
         infoLabelLeft->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
         infoLabelLeft->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         infoLabelLeft->setMinimumWidth(0);
@@ -125,8 +139,6 @@ public:
         auto *btnNext = new QPushButton("\u2192"); // right arrow
         auto *btnFit = new QPushButton("\u26f6");
         auto *btnOne = new QPushButton("1:1");
-        // auto *btnMinus = new QPushButton("-");
-        // auto *btnPlus = new QPushButton("+");
         auto *btnCopy = new QPushButton("\u2398");
         auto *btnEdit = new QPushButton("\u270e"); // pencil icon
         auto *btnDelete = new QPushButton("X");
@@ -135,20 +147,16 @@ public:
         btnNext->setFocusPolicy(Qt::NoFocus);
         btnFit->setFocusPolicy(Qt::NoFocus);
         btnOne->setFocusPolicy(Qt::NoFocus);
-        // btnMinus->setFocusPolicy(Qt::NoFocus);
-        // btnPlus->setFocusPolicy(Qt::NoFocus);
         btnCopy->setFocusPolicy(Qt::NoFocus);
         btnEdit->setFocusPolicy(Qt::NoFocus);
         btnDelete->setFocusPolicy(Qt::NoFocus);
         scrollArea->setFocusPolicy(Qt::NoFocus);
         
-        QString btnStyle = "background-color: #fff; color: black; border: 1px solid #cccccc; padding: 5px 15px; border-radius: 3px;";
+        const QString btnStyle = WaffleConstants::ButtonStyle;
         btnPrev->setStyleSheet(btnStyle);
         btnNext->setStyleSheet(btnStyle);
         btnFit->setStyleSheet(btnStyle);
         btnOne->setStyleSheet(btnStyle);
-        // btnMinus->setStyleSheet(btnStyle);
-        // btnPlus->setStyleSheet(btnStyle);
         btnCopy->setStyleSheet(btnStyle);
         btnEdit->setStyleSheet(btnStyle);
         btnDelete->setStyleSheet(btnStyle);
@@ -156,8 +164,6 @@ public:
         buttonLayout->addWidget(btnPrev);
         buttonLayout->addWidget(btnFit);
         buttonLayout->addWidget(btnOne);
-        // buttonLayout->addWidget(btnPlus);
-        // buttonLayout->addWidget(btnMinus);
         buttonLayout->addWidget(btnCopy);
         buttonLayout->addWidget(btnEdit);
         buttonLayout->addWidget(btnDelete);
@@ -168,7 +174,7 @@ public:
 
         // Right info zone (between buttons and right edge)
         infoLabelRight = new QLabel;
-        infoLabelRight->setStyleSheet("color: black; font-size: 18px;");
+        infoLabelRight->setStyleSheet(WaffleConstants::InfoRightStyle);
         infoLabelRight->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         infoLabelRight->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         infoLabelRight->setMinimumWidth(0);
@@ -184,15 +190,10 @@ public:
         connect(btnOne, &QPushButton::clicked, this, [this]() {
             setZoomState(ZoomState::One);
         });
-        // connect(btnMinus, &QPushButton::clicked, this, [this]() { zoomOffset(-1); })
-        // connect(btnPlus, &QPushButton::clicked, this, [this]() { zoomOffset(1); })
         connect(btnCopy, &QPushButton::clicked, this, &ImageViewer::copyImage);
         connect(btnEdit, &QPushButton::clicked, this, &ImageViewer::editImage);
         connect(btnDelete, &QPushButton::clicked, this, &ImageViewer::deleteImage);
 
-        zoomState = ZoomState::Fit;
-        zoomLevel = 1.0;
-        currentImageIndex = 0;
     }
 
     void loadImages(const QStringList &fileNames) {
@@ -237,14 +238,14 @@ public:
             if (jsonFile.exists()) {
                 debugStream << "JSON file exists.\n";
                 if (!jsonFile.open(QIODevice::ReadOnly)) {
-                    infoLabelRight->setText("Error: Cannot open log file for reading.");
+                    setStatus("Error: Cannot open log file for reading.");
                     debugStream << "Error: Cannot open JSON file for reading.\n";
                 } else {
                     QJsonParseError parseError;
                     QByteArray fileData = jsonFile.readAll();
                     QJsonDocument doc = QJsonDocument::fromJson(fileData, &parseError);
                     if (parseError.error != QJsonParseError::NoError) {
-                        infoLabelRight->setText(QString("Error: Log file is corrupted (%1).").arg(parseError.errorString()));
+                        setStatus(QString("Error: Log file is corrupted (%1).").arg(parseError.errorString()));
                         debugStream << "JSON Parse Error: " << parseError.errorString() << "\n";
                         debugStream << "Raw JSON starts with: " << fileData.left(50) << "\n";
                     } else {
@@ -301,7 +302,7 @@ public:
             debugFile.close();
 
             if (!debugStats.isEmpty()) {
-                infoLabelRight->setText(debugStats.join(" "));
+                setStatus(debugStats.join(" "));
             }
 
             images = sortedFiles;
@@ -341,7 +342,7 @@ public:
 
             QCryptographicHash hash(QCryptographicHash::Md5);
             while (!file.atEnd()) {
-                QByteArray chunk = file.read(8192);
+                QByteArray chunk = file.read(WaffleConstants::HashChunkSize);
                 hash.addData(chunk);
             }
             QString hex = hash.result().toHex();
@@ -376,13 +377,13 @@ public:
                         QJsonParseError parseError;
                         QJsonDocument doc = QJsonDocument::fromJson(jsonFile.readAll(), &parseError);
                         if (parseError.error != QJsonParseError::NoError) {
-                            infoLabelRight->setText("Error: Log file corrupted on read.");
+                            setStatus("Error: Log file corrupted on read.");
                         } else {
                             rootObj = doc.object();
                         }
                         jsonFile.close();
                     } else {
-                        infoLabelRight->setText("Error: Cannot open log file.");
+                        setStatus("Error: Cannot open log file.");
                     }
                 }
 
@@ -390,15 +391,15 @@ public:
                 rootObj[nativePath] = currentCount + 1;
 
                 if (!QDir().mkpath(QFileInfo(casualJsonPath).absolutePath())) {
-                    infoLabelRight->setText("Error: Failed to create log directory.");
+                    setStatus("Error: Failed to create log directory.");
                 } else if (jsonFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
                     QJsonDocument resultDoc(rootObj);
                     if (jsonFile.write(resultDoc.toJson(QJsonDocument::Indented)) == -1) {
-                         infoLabelRight->setText("Error: Failed to write to log file.");
+                         setStatus("Error: Failed to write to log file.");
                     }
                     jsonFile.close();
                 } else {
-                    infoLabelRight->setText("Error: Cannot open log file to save.");
+                    setStatus("Error: Cannot open log file to save.");
                 }
             }
         } else {
@@ -439,9 +440,9 @@ public:
             }
         }
         if (QFile::copy(sourcePath, destPath)) {
-            infoLabelRight->setText("Downloaded to " + QFileInfo(destPath).fileName());
+            setStatus("Downloaded to " + QFileInfo(destPath).fileName());
         } else {
-            infoLabelRight->setText("Download failed!");
+            setStatus("Download failed!");
         }
     }
 
@@ -457,14 +458,14 @@ public:
                 mimeData->setImageData(img);
             }
             QApplication::clipboard()->setMimeData(mimeData);
-            infoLabelRight->setText("Copied to clipboard!");
+            setStatus("Copied to clipboard!");
         }
     }
 
     void reloadImage() {
         if (!images.isEmpty()) {
             loadImage(images[currentImageIndex]);
-            infoLabelRight->setText("Reloaded!");
+            setStatus("Reloaded!");
         }
     }
 
@@ -473,14 +474,14 @@ public:
             const QString error = Platform::openInEditor(
                 images[currentImageIndex],
                 configValue("editorCommand", Platform::defaultEditorCommand()));
-            infoLabelRight->setText(error.isEmpty() ? "Opened in editor" : "Fail: " + error);
+            setStatus(error.isEmpty() ? "Opened in editor" : "Fail: " + error);
         }
     }
 
     void openFileLocation() {
         if (!images.isEmpty()) {
             const QString error = Platform::revealInFileManager(images[currentImageIndex]);
-            if (!error.isEmpty()) infoLabelRight->setText("Fail: " + error);
+            if (!error.isEmpty()) setStatus("Fail: " + error);
         }
     }
 
@@ -492,7 +493,7 @@ public:
                 configValue("deleteCommand", Platform::defaultDeleteCommand()));
 
             if (outcome.status == Platform::DeleteOutcome::Deleted) {
-                infoLabelRight->setText("Deleted!");
+                setStatus("Deleted!");
             } else if (outcome.status == Platform::DeleteOutcome::TrashUnavailable) {
                 // No trash on this filesystem (e.g. an NTFS/FUSE mount), so ask
                 // before doing something irreversible.
@@ -502,14 +503,14 @@ public:
                             "Delete \"%1\" permanently?").arg(QFileInfo(filePath).fileName()),
                     QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
                 if (answer != QMessageBox::Yes) {
-                    infoLabelRight->setText("Delete cancelled");
+                    setStatus("Delete cancelled");
                 } else if (QFile::remove(filePath)) {
-                    infoLabelRight->setText("Deleted!");
+                    setStatus("Deleted!");
                 } else {
-                    infoLabelRight->setText("Fail: could not delete " + QFileInfo(filePath).fileName());
+                    setStatus("Fail: could not delete " + QFileInfo(filePath).fileName());
                 }
             } else {
-                infoLabelRight->setText("Fail: " + outcome.message);
+                setStatus("Fail: " + outcome.message);
             }
         }
     }
@@ -641,6 +642,10 @@ protected:
     }
 
 private:
+    void setStatus(const QString &text) {
+        infoLabelRight->setText(text);
+    }
+
     // Fullscreen mode: hide everything except the image. No panels, no
     // frames around it. Leaving fullscreen restores the bottom bar and the
     // usual border. Triggered by anything that changes the window state
@@ -672,15 +677,9 @@ private:
 
         // 4. Compute new zoom level
         if (direction > 0) {
-            // if (oldZoom < 0.1) zoomLevel = oldZoom / 0.8;
-            // else zoomLevel = oldZoom + 0.1;
-
-            zoomLevel = oldZoom * 1.08383;
+            zoomLevel = oldZoom * WaffleConstants::ZoomStep;
         } else if (direction < 0) {
-            // if (oldZoom < 0.2) zoomLevel = oldZoom * 0.8;
-            // else zoomLevel = oldZoom - 0.1;
-
-            zoomLevel = oldZoom / 1.08383;
+            zoomLevel = oldZoom / WaffleConstants::ZoomStep;
 
             // you cannot reduce an image smaller than a single indivisble pixel
             double minZoom = 1.0 / std::min(originalPixmap.width(), originalPixmap.height());
@@ -719,7 +718,7 @@ private:
             double effectiveZoom = std::min(ratioW, ratioH);
 
             scaledPixmap = originalPixmap.scaled(viewportSize, Qt::KeepAspectRatio,
-                effectiveZoom > 4 ? Qt::FastTransformation : Qt::SmoothTransformation);
+                effectiveZoom > WaffleConstants::FastTransformZoom ? Qt::FastTransformation : Qt::SmoothTransformation);
         } else if (zoomState == ZoomState::One) {
             scaledPixmap = originalPixmap;
         } else {
@@ -727,7 +726,7 @@ private:
             if (newSize.width() < 1) newSize.setWidth(1);
             if (newSize.height() < 1) newSize.setHeight(1);
             scaledPixmap = originalPixmap.scaled(newSize, Qt::KeepAspectRatio,
-                zoomLevel > 4? (Qt::FastTransformation): (Qt::SmoothTransformation));
+                zoomLevel > WaffleConstants::FastTransformZoom ? (Qt::FastTransformation): (Qt::SmoothTransformation));
         }
 
         // Handle RGBA images by adding a white background
@@ -772,16 +771,16 @@ private:
         infoLabelLeft->setText(QString("%1   %2   %3").arg(indexStr, zoomStr, resolutionStr));
     }
 
-    QLabel *imageLabel;
-    QScrollArea *scrollArea;
-    QWidget *bottomBar;
-    QLabel *infoLabelLeft;
-    QLabel *infoLabelRight;
+    QLabel *imageLabel = nullptr;
+    QScrollArea *scrollArea = nullptr;
+    QWidget *bottomBar = nullptr;
+    QLabel *infoLabelLeft = nullptr;
+    QLabel *infoLabelRight = nullptr;
     QPixmap originalPixmap;
-    ZoomState zoomState;
-    double zoomLevel;
+    ZoomState zoomState = ZoomState::Fit;
+    double zoomLevel = 1.0;
     QStringList images;
-    int currentImageIndex;
+    int currentImageIndex = 0;
     QPoint lastMousePos;
     bool isPanning = false;
     QSettings* configFile = nullptr;

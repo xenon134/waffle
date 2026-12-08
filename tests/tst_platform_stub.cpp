@@ -18,7 +18,12 @@
 #undef Q_OS_LINUX
 
 #include "../platform.h"
+
+// The stub branch does not use the Windows/Linux-only helpers.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-function"
 #include "../platform.cpp"
+#pragma GCC diagnostic pop
 
 class TestPlatformStub : public QObject
 {

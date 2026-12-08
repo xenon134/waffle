@@ -7,13 +7,13 @@
 #include <QFileInfo>
 
 #include <algorithm>
-#include <cstdlib>
 
 QString resolveConfigPath()
 {
-    const char* envConfig = getenv("WaffleImager_config");
-    if (envConfig) {
-        return QString::fromLocal8Bit(envConfig);
+    // An explicitly set variable wins, even when it is set to an empty
+    // value (the empty path is then used as-is).
+    if (qEnvironmentVariableIsSet("WaffleImager_config")) {
+        return qEnvironmentVariable("WaffleImager_config");
     }
     return QCoreApplication::applicationDirPath() + "/config.ini";
 }

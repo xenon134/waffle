@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QString>
+#include <QStringList>
 
 // Platform-specific integration points (shell-outs, default tool locations and
 // user folders) live here so main.cpp stays platform-agnostic.

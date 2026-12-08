@@ -20,8 +20,8 @@ int main(int argc, char *argv[])
     QSettings settings(configPath, QSettings::IniFormat);
     int x = settings.value("WindowPosX", viewer.x()).toInt();
     int y = settings.value("WindowPosY", viewer.y()).toInt();
-    int w = settings.value("Width", 1043).toInt();
-    int h = settings.value("Height", 600).toInt();
+    int w = settings.value("Width", WaffleConstants::DefaultWindowWidth).toInt();
+    int h = settings.value("Height", WaffleConstants::DefaultWindowHeight).toInt();
 
     const StartupGeometry geometry = computeStartupGeometry(x, y, w, h, QApplication::primaryScreen()->availableGeometry());
     if (geometry.maximized) {
@@ -36,8 +36,6 @@ int main(int argc, char *argv[])
         args << QString::fromLocal8Bit(argv[i]);
     }
     viewer.loadImages(resolveStartupImages(args));
-
-    viewer.show();
 
     return app.exec();
 }

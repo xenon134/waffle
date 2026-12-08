@@ -9,6 +9,11 @@
 #include <QUrl>
 namespace {
 
+constexpr int ProcessStartTimeoutMs = 10000;
+constexpr int ProcessFinishTimeoutMs = 30000;
+constexpr int ProcessKillWaitMs = 1000;
+constexpr int FileManagerTimeoutMs = 5000;
+
 bool isSet(const QString &value) { return !value.trimmed().isEmpty(); }
 
 // Runs `programPath args...` and maps the outcome onto the viewer's
@@ -17,10 +22,10 @@ QString runDeleteCommand(const QString &programPath, const QStringList &args)
 {
     QProcess proc;
     proc.start(programPath, args);
-    if (!proc.waitForStarted(10000)) return QStringLiteral("Exe not found!");
-    if (!proc.waitForFinished(30000)) {
+    if (!proc.waitForStarted(ProcessStartTimeoutMs)) return QStringLiteral("Exe not found!");
+    if (!proc.waitForFinished(ProcessFinishTimeoutMs)) {
         proc.kill();
-        proc.waitForFinished(1000);
+        proc.waitForFinished(ProcessKillWaitMs);
         return QStringLiteral("Timed out");
     }
     if (proc.exitStatus() != QProcess::NormalExit) return QStringLiteral("Crashed");
@@ -46,13 +51,13 @@ bool runAndWait(const QString &program, const QStringList &args, int timeoutMs, 
 {
     QProcess proc;
     proc.start(program, args);
-    if (!proc.waitForStarted(10000)) {
+    if (!proc.waitForStarted(ProcessStartTimeoutMs)) {
         if (error) *error = QString("%1 not found").arg(program);
         return false;
     }
     if (!proc.waitForFinished(timeoutMs)) {
         proc.kill();
-        proc.waitForFinished(1000);
+        proc.waitForFinished(ProcessKillWaitMs);
         if (error) *error = QString("%1 timed out").arg(program);
         return false;
     }
@@ -207,7 +212,7 @@ QString revealInFileManager(const QString &filePath)
                 "org.freedesktop.FileManager1.ShowItems",
                 "array:string:" + uri,
                 "string:"
-            }, 5000, &error)) {
+            }, FileManagerTimeoutMs, &error)) {
             return QString();
         }
     }
@@ -229,10 +234,10 @@ DeleteOutcome deleteFile(const QString &filePath, const QString &deleteCommand)
 
     // Prefer moving to the trash over destroying data outright.
     QString error;
-    if (findExecutable("gio") && runAndWait("gio", QStringList{"trash", filePath}, 30000, &error)) {
+    if (findExecutable("gio") && runAndWait("gio", QStringList{"trash", filePath}, ProcessFinishTimeoutMs, &error)) {
         return DeleteOutcome{DeleteOutcome::Deleted, QString()};
     }
-    if (findExecutable("trash-put") && runAndWait("trash-put", QStringList{filePath}, 30000, &error)) {
+    if (findExecutable("trash-put") && runAndWait("trash-put", QStringList{filePath}, ProcessFinishTimeoutMs, &error)) {
         return DeleteOutcome{DeleteOutcome::Deleted, QString()};
     }
 
