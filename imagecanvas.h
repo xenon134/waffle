@@ -5,7 +5,7 @@
 #include <QPixmap>
 #include <QScrollArea>
 
-class QLabel;
+class ImageWidget;
 
 // The image display area: owns the scroll area, the image label, the viewport
 // event filter (pan, wheel, context menu) and the zoom model.
@@ -17,9 +17,9 @@ public:
     explicit ImageCanvas(QWidget *parent = nullptr);
 
     // Stores the decoded image; the next updateImage() renders it.
-    void setPixmap(const QPixmap &pixmap) { m_originalPixmap = pixmap; }
+    void setPixmap(const QPixmap &pixmap);
     QPixmap pixmap() const { return m_originalPixmap; }
-    QLabel *label() const { return m_label; }
+    ImageWidget *imageWidget() const { return m_widget; }
 
     ZoomModel &zoom() { return m_zoom; }
     const ZoomModel &zoom() const { return m_zoom; }
@@ -39,9 +39,7 @@ protected:
     bool eventFilter(QObject *obj, QEvent *event) override;
 
 private:
-    QPixmap compositeOnWhite(const QPixmap &scaled) const;
-
-    QLabel *m_label = nullptr;
+    ImageWidget *m_widget = nullptr;
     QPixmap m_originalPixmap;
     ZoomModel m_zoom;
     QPoint m_lastMousePos;

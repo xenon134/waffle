@@ -1,26 +1,31 @@
 #include "imagecanvas.h"
 
+#include "imagewidget.h"
+
 #include <QCursor>
 #include <QKeyEvent>
-#include <QLabel>
 #include <QMouseEvent>
-#include <QPainter>
 #include <QScrollBar>
 #include <QWheelEvent>
 
 ImageCanvas::ImageCanvas(QWidget *parent)
     : QScrollArea(parent)
 {
-    m_label = new QLabel;
-    m_label->setAlignment(Qt::AlignCenter);
+    m_widget = new ImageWidget;
 
-    setWidget(m_label);
+    setWidget(m_widget);
     setAlignment(Qt::AlignCenter);
     setWidgetResizable(false);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setFocusPolicy(Qt::NoFocus);
     viewport()->installEventFilter(this);
+}
+
+void ImageCanvas::setPixmap(const QPixmap &pixmap)
+{
+    m_originalPixmap = pixmap;
+    m_widget->setImage(pixmap);
 }
 
 void ImageCanvas::setZoomState(ZoomModel::State state)
@@ -33,31 +38,28 @@ void ImageCanvas::updateImage()
 {
     if (m_originalPixmap.isNull()) return;
 
-    // Mirrors the pre-refactor updateImage exactly. Fit keeps passing the
-    // viewport (not a pre-scaled target: QSize rounding would change the
-    // result) and decides Fast/Smooth on the ideal fit ratio; Custom uses the
-    // level for both the size and the decision.
-    QPixmap scaled;
-    const QSize viewportSize = viewport()->size();
+    // Only the widget's geometry is set here; the pixels are scaled in
+    // paintEvent, so memory stays proportional to the viewport, not to the
+    // zoomed image.
+    QSize displayed;
     switch (m_zoom.state()) {
     case ZoomModel::State::One:
-        scaled = m_originalPixmap;
+        displayed = m_originalPixmap.size();
         break;
     case ZoomModel::State::Fit: {
-        const double scale = ZoomModel::fitScale(m_originalPixmap.size(), viewportSize);
-        scaled = m_originalPixmap.scaled(viewportSize, Qt::KeepAspectRatio, ZoomModel::transform(scale));
+        // Exactly what QPixmap::scaled(viewport, KeepAspectRatio) produced.
+        displayed = m_originalPixmap.size();
+        displayed.scale(viewport()->size(), Qt::KeepAspectRatio);
+        displayed.rwidth() = std::max(displayed.width(), 1);
+        displayed.rheight() = std::max(displayed.height(), 1);
         break;
     }
     case ZoomModel::State::Custom:
-        scaled = m_originalPixmap.scaled(m_zoom.customSize(m_originalPixmap.size()), Qt::KeepAspectRatio,
-                                         ZoomModel::transform(m_zoom.level()));
+        displayed = m_zoom.customSize(m_originalPixmap.size());
         break;
     }
 
-    if (scaled.hasAlpha()) scaled = compositeOnWhite(scaled);
-
-    m_label->setPixmap(scaled);
-    m_label->resize(scaled.size());
+    m_widget->setDisplayedSize(displayed);
     emit zoomChanged();
 }
 
@@ -66,7 +68,7 @@ void ImageCanvas::zoomAt(int direction, const QPoint &viewportPos)
     if (m_originalPixmap.isNull()) return;
 
     // Order matters: old zoom, old scroll, image point, new zoom, then apply.
-    const double oldZoom = m_zoom.effectiveZoom(m_label->pixmap().width(), m_originalPixmap.width());
+    const double oldZoom = m_zoom.effectiveZoom(m_widget->displayedSize().width(), m_originalPixmap.width());
     const QPoint oldScroll(horizontalScrollBar()->value(), verticalScrollBar()->value());
     const QPointF imagePos = QPointF(viewportPos + oldScroll) / oldZoom;
 
@@ -119,14 +121,4 @@ bool ImageCanvas::eventFilter(QObject *obj, QEvent *event)
         }
     }
     return QScrollArea::eventFilter(obj, event);
-}
-
-QPixmap ImageCanvas::compositeOnWhite(const QPixmap &scaled) const
-{
-    QPixmap background(scaled.size());
-    background.fill(Qt::white);
-    QPainter painter(&background);
-    painter.drawPixmap(0, 0, scaled);
-    painter.end();
-    return background;
 }

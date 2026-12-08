@@ -223,14 +223,14 @@ void TestQuirks::quirk_Q07_fitUpscalesAndZoomIsDisplayedWidth()
     viewer.showImages({Fixtures::quadrantPng(dir.path())});
     QCoreApplication::processEvents();
 
-    const int displayedWidth = ViewerTestAccess::imageLabel(viewer)->pixmap().width();
+    const int displayedWidth = ViewerTestAccess::imageWidget(viewer)->grab().width();
     QVERIFY(displayedWidth > 8); // Fit upscales a tiny image
     // Effective zoom > 4 here, so the Fast transform is used.
-    QCOMPARE(ViewerTestAccess::imageLabel(viewer)->pixmap().toImage(),
+    QCOMPARE(ViewerTestAccess::imageWidget(viewer)->grab().toImage().convertToFormat(QImage::Format_ARGB32),
              ViewerTestAccess::originalPixmap(viewer)
                  .scaled(ViewerTestAccess::scrollArea(viewer)->viewport()->size(), Qt::KeepAspectRatio,
                          Qt::FastTransformation)
-                 .toImage());
+                 .toImage().convertToFormat(QImage::Format_ARGB32));
     // The zoom in the label is displayed width / original width, not the ideal ratio.
     QVERIFY2(ViewerTestAccess::leftText(viewer).contains(
                  QString::number(displayedWidth / 8.0, 'f', 3) + "x"),
@@ -261,7 +261,7 @@ void TestQuirks::quirk_Q08_deleteKeepsEntry()
     QVERIFY(QFile::remove(files[0]));
     viewer.nextImage();
     viewer.previousImage(); // back to the deleted one
-    QCOMPARE(ViewerTestAccess::imageLabel(viewer)->text(), QStringLiteral("Failed to load image: a.png"));
+    QCOMPARE(ViewerTestAccess::imageWidget(viewer)->message(), QStringLiteral("Failed to load image: a.png"));
 }
 
 void TestQuirks::quirk_Q09_failedLoadKeepsPreviousState()
@@ -320,7 +320,7 @@ void TestQuirks::quirk_Q10_proxyCacheTrustsAnyExistingFile()
     ImageViewer viewer(config_viewer);
     ViewerTestAccess::loadImage(viewer, heic);
     QCOMPARE(magick.callCount(), 0);
-    QCOMPARE(ViewerTestAccess::imageLabel(viewer)->text(), QStringLiteral("Failed to load image: cached.heic"));
+    QCOMPARE(ViewerTestAccess::imageWidget(viewer)->message(), QStringLiteral("Failed to load image: cached.heic"));
 }
 
 void TestQuirks::quirk_Q11_historyRewriteIncrementsAndLosesCorruptData()
@@ -574,7 +574,7 @@ void TestQuirks::quirk_Q20_supportedSuffixMayNotDecode()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     viewer.showImages({file});
-    QCOMPARE(ViewerTestAccess::imageLabel(viewer)->text(), QStringLiteral("Failed to load image: fake.psd"));
+    QCOMPARE(ViewerTestAccess::imageWidget(viewer)->message(), QStringLiteral("Failed to load image: fake.psd"));
 
 #ifdef Q_OS_WIN
     QCOMPARE(Platform::defaultCasualDirectories(),

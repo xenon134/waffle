@@ -4,6 +4,7 @@
 // tests access to otherwise-private members without #define private public.
 
 #include "imageviewer.h"
+#include "imagewidget.h"
 
 #include <QLabel>
 #include <QPixmap>
@@ -18,7 +19,7 @@ struct ViewerTestAccess {
     static QString casualJsonPath(const ImageViewer &v) { return v.casualJsonPath; }
     static bool isCasualMode(const ImageViewer &v) { return v.isCasualMode; }
     static QPixmap originalPixmap(const ImageViewer &v) { return v.canvas->pixmap(); }
-    static QLabel *imageLabel(const ImageViewer &v) { return v.canvas->label(); }
+    static ImageWidget *imageWidget(const ImageViewer &v) { return v.canvas->imageWidget(); }
     static QLabel *leftLabel(const ImageViewer &v) { return v.bottomBar->leftLabel(); }
     static QLabel *rightLabel(const ImageViewer &v) { return v.bottomBar->statusLabel(); }
     static QScrollArea *scrollArea(const ImageViewer &v) { return v.canvas; }

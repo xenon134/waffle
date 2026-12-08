@@ -2,6 +2,7 @@
 
 #include "casualhistory.h"
 #include "imageloader.h"
+#include "imagewidget.h"
 #include "messages.h"
 
 #include <QLoggingCategory>
@@ -87,7 +88,7 @@ void ImageViewer::startCasualBrowsing()
     if (!images.isEmpty()) {
         loadImage(images[currentImageIndex]);
     } else {
-        canvas->label()->setText(Messages::noCasualImagesFound());
+        canvas->imageWidget()->setMessage(Messages::noCasualImagesFound());
     }
 }
 
@@ -110,7 +111,7 @@ void ImageViewer::loadImage(const QString &fileName) {
         if (result.status == LoadResult::Status::DecodeFailed) {
             canvas->setPixmap(result.pixmap);
         }
-        canvas->label()->setText(result.error);
+        canvas->imageWidget()->setMessage(result.error);
     }
 }
 
@@ -241,7 +242,7 @@ void ImageViewer::updateInfoDisplay() {
     const QString indexStr = QString("%1/%2").arg(currentImageIndex + 1).arg(images.size());
 
     // One effective zoom for the zoom handler and the label (Q07).
-    const double actualZoom = canvas->zoom().effectiveZoom(canvas->label()->pixmap().width(),
+    const double actualZoom = canvas->zoom().effectiveZoom(canvas->imageWidget()->displayedSize().width(),
                                                           canvas->pixmap().width());
     const QString zoomStr = QString("%1x").arg(actualZoom, 0, 'f', 3);
     const QString resolutionStr = QString("%1 x %2").arg(canvas->pixmap().width()).arg(canvas->pixmap().height());

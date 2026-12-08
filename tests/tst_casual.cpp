@@ -251,7 +251,7 @@ void TestCasual::noCasualImagesFound()
     ImageViewer viewer(config_viewer);
     startCasual(viewer);
     QVERIFY(ViewerTestAccess::images(viewer).isEmpty());
-    QCOMPARE(ViewerTestAccess::imageLabel(viewer)->text(), QStringLiteral("No casual images found."));
+    QCOMPARE(ViewerTestAccess::imageWidget(viewer)->message(), QStringLiteral("No casual images found."));
 }
 
 void TestCasual::duplicateDirectoriesProduceDuplicates()

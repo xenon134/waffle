@@ -33,7 +33,7 @@ add_library(waffle_core STATIC
     appconfig.cpp appconfig.h
     casualhistory.cpp casualhistory.h
     imageloader.cpp imageloader.h messages.h
-    imagecanvas.cpp imagecanvas.h zoommodel.cpp zoommodel.h
+    imagecanvas.cpp imagecanvas.h imagewidget.cpp imagewidget.h zoommodel.cpp zoommodel.h
     bottombar.cpp bottombar.h
     fileactions.cpp fileactions.h
     imageformats.cpp imageformats.h

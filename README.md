@@ -103,7 +103,8 @@ The application logic is the `waffle_core` static library; the `waffle` executab
 | `imageloader.h/.cpp` | MD5 proxy cache + ImageMagick conversion + `QPixmap::load` |
 | `casualhistory.h/.cpp` | History load/increment and the pure browsing order |
 | `zoommodel.h/.cpp` | Pure zoom state and math |
-| `imagecanvas.h/.cpp` | Scroll area + label: scaling, compositing, pan, wheel, context menu |
+| `imagecanvas.h/.cpp` | Scroll area + image widget: sizing, pan, wheel, context menu |
+| `imagewidget.h/.cpp` | Paints only the exposed rectangle scaled on demand; memory stays viewport-sized at any zoom; alpha composited on white |
 | `bottombar.h/.cpp` | Info labels and the data-driven button row |
 | `fileactions.h/.cpp` | Clipboard, download, delete orchestration, `DialogProvider` |
 | `messages.h` | Every user-visible message, once |

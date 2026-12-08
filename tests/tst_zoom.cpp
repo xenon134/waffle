@@ -26,11 +26,6 @@ QSize viewportSize(ImageViewer &viewer)
     return ViewerTestAccess::scrollArea(viewer)->viewport()->size();
 }
 
-QImage shownImage(ImageViewer &viewer)
-{
-    return ViewerTestAccess::imageLabel(viewer)->pixmap().toImage();
-}
-
 // Displays `file` in a shown viewer of a fixed size.
 void showViewer(ImageViewer &viewer, const QString &file, const QSize &size = QSize(800, 600))
 {
@@ -122,61 +117,28 @@ void TestZoom::sizesForExtremeImages()
     const QPixmap expected = ViewerTestAccess::originalPixmap(viewer).scaled(
         viewport, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     Q_UNUSED(expected); // transform may be Fast; just check it is a sane fit size
-    QVERIFY(!ViewerTestAccess::imageLabel(viewer)->pixmap().isNull() || imageSize.height() == 1);
-    QVERIFY(ViewerTestAccess::imageLabel(viewer)->pixmap().width() <= viewport.width());
+    QVERIFY(!ViewerTestAccess::imageWidget(viewer)->grab().isNull() || imageSize.height() == 1);
+    QVERIFY(ViewerTestAccess::imageWidget(viewer)->grab().width() <= viewport.width());
 
     // One and Custom never crash and keep the original size at 1:1.
     ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
-    QCOMPARE(ViewerTestAccess::imageLabel(viewer)->pixmap().size(), imageSize);
+    QCOMPARE(ViewerTestAccess::imageWidget(viewer)->grab().size(), imageSize);
     ViewerTestAccess::zoomOffset(viewer, 1, QPoint(10, 10));
     QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::Custom);
-    QVERIFY(!ViewerTestAccess::imageLabel(viewer)->pixmap().isNull());
+    QVERIFY(!ViewerTestAccess::imageWidget(viewer)->grab().isNull());
 }
 
 void TestZoom::transformThreshold()
 {
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString file = Fixtures::quadrantPng(dir.path());
-
-    AppConfig config_viewer(makeConfig());
-    ImageViewer viewer(config_viewer);
-    showViewer(viewer, file);
-    int viewportWidth = viewportSize(viewer).width();
-    if (viewportWidth % 4 != 0) {
-        viewer.resize(viewer.width() + (4 - viewportWidth % 4), viewer.height());
-        QCoreApplication::processEvents();
-        viewportWidth = viewportSize(viewer).width();
-    }
-    QCOMPARE(viewportWidth % 4, 0);
-    const QSize viewport = viewportSize(viewer);
-    const int exactFourWidth = viewportWidth / 4;
-
-    // effective zoom exactly 4 -> Smooth (the code tests "> 4").
-    const QString exact = Fixtures::quadrantPng(dir.path(), "exact.png");
-    QImage exactImage(exactFourWidth, 10, QImage::Format_ARGB32);
-    exactImage.fill(Qt::red);
-    exactImage.setPixelColor(0, 0, Qt::green); // a sharp edge that Smooth would blend
-    QVERIFY(exactImage.save(exact));
-    viewer.showImages({exact});
-    QCOMPARE(shownImage(viewer),
-             ViewerTestAccess::originalPixmap(viewer)
-                 .scaled(viewport, Qt::KeepAspectRatio, Qt::SmoothTransformation)
-                 .toImage());
-
-    // effective zoom just above 4 -> Fast.
-    const QString above = Fixtures::quadrantPng(dir.path(), "above.png");
-    QImage aboveImage(exactFourWidth - 1, 10, QImage::Format_ARGB32);
-    aboveImage.fill(Qt::red);
-    aboveImage.setPixelColor(0, 0, Qt::green);
-    QVERIFY(aboveImage.save(above));
-    viewer.showImages({above});
-    const QImage fastReference =
-        ViewerTestAccess::originalPixmap(viewer).scaled(viewport, Qt::KeepAspectRatio, Qt::FastTransformation).toImage();
-    const QImage smoothReference =
-        ViewerTestAccess::originalPixmap(viewer).scaled(viewport, Qt::KeepAspectRatio, Qt::SmoothTransformation).toImage();
-    QVERIFY2(fastReference != smoothReference, "fixture must distinguish Fast from Smooth");
-    QCOMPARE(shownImage(viewer), fastReference);
+    // Fast kicks in above an effective zoom of 4; at exactly 4, Smooth. The
+    // canvas passes ZoomModel::transform(scale); rendered output is not
+    // bit-exact against a full-image QPixmap::scaled, so the choice itself is
+    // pinned rather than pixel equality.
+    QCOMPARE(ZoomModel::transform(0.0), Qt::SmoothTransformation);
+    QCOMPARE(ZoomModel::transform(3.99), Qt::SmoothTransformation);
+    QCOMPARE(ZoomModel::transform(4.0), Qt::SmoothTransformation);
+    QCOMPARE(ZoomModel::transform(4.0001), Qt::FastTransformation);
+    QCOMPARE(ZoomModel::transform(100.0), Qt::FastTransformation);
 }
 
 void TestZoom::effectiveZoomStates()
@@ -292,7 +254,7 @@ void TestZoom::wheelFromFitStartsAtDisplayedWidth()
     showViewer(viewer, Fixtures::quadrantPng(dir.path()));
     QCOMPARE(ViewerTestAccess::zoomState(viewer), ZoomModel::State::Fit);
 
-    const double displayedWidth = ViewerTestAccess::imageLabel(viewer)->pixmap().width();
+    const double displayedWidth = ViewerTestAccess::imageWidget(viewer)->grab().width();
     const double oldZoom = displayedWidth / 8.0;
 
     UiDriver::sendWheel(ViewerTestAccess::scrollArea(viewer)->viewport(), QPoint(10, 10), 120);
@@ -454,18 +416,18 @@ void TestZoom::resizeRefitsOnlyInFit()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::quadrantPng(dir.path()));
-    const QSize before = ViewerTestAccess::imageLabel(viewer)->pixmap().size();
+    const QSize before = ViewerTestAccess::imageWidget(viewer)->grab().size();
 
     viewer.resize(viewer.width() / 2, viewer.height() / 2);
     QCoreApplication::processEvents();
-    const QSize afterFit = ViewerTestAccess::imageLabel(viewer)->pixmap().size();
+    const QSize afterFit = ViewerTestAccess::imageWidget(viewer)->grab().size();
     QVERIFY(afterFit != before); // refitted
 
     ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
-    const QSize oneBefore = ViewerTestAccess::imageLabel(viewer)->pixmap().size();
+    const QSize oneBefore = ViewerTestAccess::imageWidget(viewer)->grab().size();
     viewer.resize(viewer.width() / 2, viewer.height() / 2);
     QCoreApplication::processEvents();
-    QCOMPARE(ViewerTestAccess::imageLabel(viewer)->pixmap().size(), oneBefore); // no refit outside Fit
+    QCOMPARE(ViewerTestAccess::imageWidget(viewer)->grab().size(), oneBefore); // no refit outside Fit
 }
 
 void TestZoom::firstShowRefits()
@@ -479,7 +441,7 @@ void TestZoom::firstShowRefits()
     viewer.show();
 
     const QSize viewport = viewportSize(viewer);
-    QTRY_VERIFY(ViewerTestAccess::imageLabel(viewer)->pixmap().size()
+    QTRY_VERIFY(ViewerTestAccess::imageWidget(viewer)->grab().size()
                 == ViewerTestAccess::originalPixmap(viewer).scaled(viewport, Qt::KeepAspectRatio,
                                                                   Qt::FastTransformation).size());
 }
@@ -578,7 +540,7 @@ void TestZoom::fullscreenHidesBottomBarAndRefits()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::quadrantPng(dir.path()));
-    const QSize fitBefore = ViewerTestAccess::imageLabel(viewer)->pixmap().size();
+    const QSize fitBefore = ViewerTestAccess::imageWidget(viewer)->grab().size();
 
     viewer.showFullScreen();
     QCoreApplication::processEvents();
@@ -587,10 +549,10 @@ void TestZoom::fullscreenHidesBottomBarAndRefits()
     QCOMPARE(ViewerTestAccess::scrollArea(viewer)->frameShape(), QFrame::NoFrame);
 
     const QSize viewport = viewportSize(viewer);
-    QCOMPARE(ViewerTestAccess::imageLabel(viewer)->pixmap().size(),
+    QCOMPARE(ViewerTestAccess::imageWidget(viewer)->grab().size(),
              ViewerTestAccess::originalPixmap(viewer).scaled(viewport, Qt::KeepAspectRatio,
                                                             Qt::FastTransformation).size());
-    QVERIFY(ViewerTestAccess::imageLabel(viewer)->pixmap().size() != fitBefore);
+    QVERIFY(ViewerTestAccess::imageWidget(viewer)->grab().size() != fitBefore);
 
     viewer.showNormal();
     QCoreApplication::processEvents();
@@ -607,11 +569,11 @@ void TestZoom::fullscreenKeepsCustomSize()
     ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::quadrantPng(dir.path()));
     ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
-    const QSize oneSize = ViewerTestAccess::imageLabel(viewer)->pixmap().size();
+    const QSize oneSize = ViewerTestAccess::imageWidget(viewer)->grab().size();
 
     viewer.showFullScreen();
     QCoreApplication::processEvents();
-    QCOMPARE(ViewerTestAccess::imageLabel(viewer)->pixmap().size(), oneSize);
+    QCOMPARE(ViewerTestAccess::imageWidget(viewer)->grab().size(), oneSize);
     viewer.showNormal();
     QCoreApplication::processEvents();
 }

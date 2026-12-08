@@ -59,14 +59,15 @@ QString proxyCachePath(const QString &sourceFile)
 // The pixmap currently shown by the image label.
 // Load errors are shown in the image label (where the picture would be), not
 // in the status label.
-QString imageLabelText(const ImageViewer &viewer)
+QString imageMessage(const ImageViewer &viewer)
 {
-    return ViewerTestAccess::imageLabel(viewer)->text();
+    return ViewerTestAccess::imageWidget(viewer)->message();
 }
 
 QImage labelImage(const ImageViewer &viewer)
 {
-    return ViewerTestAccess::imageLabel(viewer)->pixmap().toImage();
+    // grab() renders in the widget's own format; normalize for comparisons.
+    return ViewerTestAccess::imageWidget(viewer)->grab().toImage().convertToFormat(QImage::Format_ARGB32);
 }
 
 QString windowTitleOf(const ImageViewer &viewer)
@@ -103,6 +104,9 @@ private slots:
     // reload
     void reloadAfterSizeChange();
     void reloadSameSizeNewPixels();
+
+    // Viewport-only rendering
+    void largeZoomDoesNotMaterializeScaledImage();
 
     // proxy
     void proxyCallsMagickOnceThenCacheHit();
@@ -215,7 +219,7 @@ void TestLoading::failureMatrix()
     ImageViewer viewer(config_viewer);
     viewer.showImages({path});
 
-    QCOMPARE(imageLabelText(viewer),
+    QCOMPARE(imageMessage(viewer),
              QStringLiteral("Failed to load image: ") + QFileInfo(path).fileName());
     QVERIFY(ViewerTestAccess::originalPixmap(viewer).isNull());
     QVERIFY(ViewerTestAccess::leftText(viewer).isEmpty());
@@ -250,7 +254,7 @@ void TestLoading::proxyFailureKeepsPreviousState()
     QCOMPARE(windowTitleOf(viewer), oldTitle);
     QCOMPARE(ViewerTestAccess::originalPixmap(viewer).size(), oldSize);
     QCOMPARE(ViewerTestAccess::leftText(viewer), oldLeft);
-    QCOMPARE(imageLabelText(viewer),
+    QCOMPARE(imageMessage(viewer),
              QStringLiteral("Failed to convert broken.heic (check that ImageMagick is installed, or set magickPath in config.ini)"));
 }
 
@@ -272,7 +276,7 @@ void TestLoading::decodeFailureKeepsLeftLabel()
     // QPixmap::load nulls the pixmap but the left info label stays stale.
     QVERIFY(ViewerTestAccess::originalPixmap(viewer).isNull());
     QCOMPARE(ViewerTestAccess::leftText(viewer), oldLeft);
-    QCOMPARE(imageLabelText(viewer), QStringLiteral("Failed to load image: text.jpg"));
+    QCOMPARE(imageMessage(viewer), QStringLiteral("Failed to load image: text.jpg"));
 }
 
 // ------------------------------------------------------------------------ alpha
@@ -370,6 +374,57 @@ void TestLoading::reloadSameSizeNewPixels()
 
     ViewerTestAccess::reload(viewer);
     QCOMPARE(ViewerTestAccess::originalPixmap(viewer).toImage().pixelColor(0, 0), QColor(Qt::blue));
+}
+
+void TestLoading::largeZoomDoesNotMaterializeScaledImage()
+{
+    // A 4x4 image at ~32000px displayed size paints one small region without
+    // ever allocating the 32000x32000 scaled pixmap.
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString tiny = Fixtures::solidPng(dir.path(), 4, 4);
+
+    ImageWidget widget;
+    QPixmap source(tiny);
+    QVERIFY(!source.isNull());
+    widget.setImage(source);
+    widget.setDisplayedSize(QSize(32000, 32000));
+    QCoreApplication::processEvents();
+
+    auto rssKb = []() -> long {
+#if defined(Q_OS_LINUX)
+        QFile statm(QStringLiteral("/proc/self/statm"));
+        if (!statm.open(QIODevice::ReadOnly)) return -1;
+        const QList<QByteArray> fields = statm.readAll().split(' ');
+        if (fields.size() < 2) return -1;
+        const long pageKb = ::sysconf(_SC_PAGESIZE) / 1024;
+        return fields[1].trimmed().toLong() * pageKb; // resident pages
+#else
+        return -1;
+#endif
+    };
+
+    const long before = rssKb();
+    widget.grab(QRect(0, 0, 100, 100)); // force painting of a small region
+    const long after = rssKb();
+
+    if (before >= 0 && after >= 0) {
+        const long growthKb = after - before;
+        QVERIFY2(growthKb < 20 * 1024,
+                 qPrintable(QString("RSS grew %1 KB").arg(growthKb)));
+    }
+
+    // Region mapping: a 100x100 target maps back to a small source rectangle,
+    // not the whole image.
+    const QRect sourceRegion = ImageWidget::sourceRectForTarget(QRect(1000, 1000, 100, 100),
+                                                                QSize(32000, 32000), QSize(4, 4), 2);
+    QVERIFY(sourceRegion.left() >= 0);
+    QVERIFY(sourceRegion.width() < 4); // already covers the whole 4px image
+    // A half-size target maps back to half the source.
+    const QRect halfTarget = ImageWidget::sourceRectForTarget(QRect(0, 0, 16000, 16000),
+                                                              QSize(32000, 32000), QSize(4, 4), 0);
+    QCOMPARE(halfTarget.width(), 2);
+    QCOMPARE(halfTarget.height(), 2);
 }
 
 // ------------------------------------------------------------------------ proxy
@@ -517,7 +572,7 @@ void TestLoading::proxyConversionFailure()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     ViewerTestAccess::loadImage(viewer, heic);
-    QCOMPARE(imageLabelText(viewer),
+    QCOMPARE(imageMessage(viewer),
              QStringLiteral("Failed to convert bad.heic (check that ImageMagick is installed, or set magickPath in config.ini)"));
 }
 
@@ -534,7 +589,7 @@ void TestLoading::proxyNoOutputFailsToLoad()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     ViewerTestAccess::loadImage(viewer, heic);
-    QCOMPARE(imageLabelText(viewer), QStringLiteral("Failed to load image: empty.heic"));
+    QCOMPARE(imageMessage(viewer), QStringLiteral("Failed to load image: empty.heic"));
 }
 
 void TestLoading::proxyGarbagePoisonsCache()
@@ -552,7 +607,7 @@ void TestLoading::proxyGarbagePoisonsCache()
     ImageViewer viewer(config_viewer);
 
     ViewerTestAccess::loadImage(viewer, heic);
-    QCOMPARE(imageLabelText(viewer), QStringLiteral("Failed to load image: garbage.heic"));
+    QCOMPARE(imageMessage(viewer), QStringLiteral("Failed to load image: garbage.heic"));
     QCOMPARE(magick.callCount(), 1);
 
     // Q10: the poisoned cache file is trusted forever - magick is not re-run.
@@ -572,7 +627,7 @@ void TestLoading::proxyUnreadableSource()
     ImageViewer viewer(config_viewer);
     ViewerTestAccess::loadImage(viewer, heic);
     QFile::setPermissions(heic, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-    QCOMPARE(imageLabelText(viewer), QStringLiteral("Failed to open file: secret.heic"));
+    QCOMPARE(imageMessage(viewer), QStringLiteral("Failed to open file: secret.heic"));
 }
 
 // ------------------------------------------------- integration over testfiles/
