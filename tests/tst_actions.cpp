@@ -86,8 +86,8 @@ void TestActions::copyImageClipboardContents()
     QVERIFY(dir.isValid());
     const QString file = Fixtures::quadrantPng(dir.path());
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({file});
     QApplication::clipboard()->clear();
 
@@ -123,8 +123,8 @@ void TestActions::copyImageProxyHasNoImageData()
     }
     QVERIFY(QImage(heic).isNull());
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({heic});
     QVERIFY(!ViewerTestAccess::originalPixmap(viewer).isNull()); // proxy loaded it
     QApplication::clipboard()->clear();
@@ -139,8 +139,8 @@ void TestActions::copyImageProxyHasNoImageData()
 
 void TestActions::copyImageEmptyListLeavesClipboard()
 {
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     QApplication::clipboard()->setText(QStringLiteral("sentinel"));
     ViewerTestAccess::copyImage(viewer);
     QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("sentinel"));
@@ -151,8 +151,8 @@ void TestActions::copyImageRepeated()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString file = Fixtures::quadrantPng(dir.path());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({file});
 
     ViewerTestAccess::copyImage(viewer);
@@ -168,8 +168,8 @@ void TestActions::downloadToDesktopSequence()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString source = Fixtures::quadrantPng(dir.path(), "a.png");
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({source});
 
     ViewerTestAccess::download(viewer, false);
@@ -194,8 +194,8 @@ void TestActions::downloadMultiDotAndSuffixlessNames()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString multiDot = Fixtures::quadrantPng(dir.path(), "my.photo.png");
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({multiDot});
 
     ViewerTestAccess::download(viewer, false); // my.photo.png
@@ -210,8 +210,8 @@ void TestActions::downloadMultiDotAndSuffixlessNames()
         QVERIFY(file.open(QIODevice::WriteOnly));
         file.write("x");
     }
-    ImageViewer viewer2;
-    viewer2.setConfigPath(makeConfig());
+    AppConfig config_viewer2(makeConfig());
+    ImageViewer viewer2(config_viewer2);
     viewer2.loadImages({noSuffix});
     ViewerTestAccess::download(viewer2, false); // name
     ViewerTestAccess::download(viewer2, false); // name_1.
@@ -227,8 +227,8 @@ void TestActions::downloadUpperCaseSuffixKept()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString source = Fixtures::quadrantPng(dir.path(), "A.PNG");
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({source});
     ViewerTestAccess::download(viewer, false);
     ViewerTestAccess::download(viewer, false);
@@ -243,8 +243,8 @@ void TestActions::downloadMissingSourceFails()
     QVERIFY(dir.isValid());
     const QString missing = QDir(dir.path()).filePath("missing.png");
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({missing});
     ViewerTestAccess::download(viewer, false);
     QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("Download failed!"));
@@ -255,8 +255,8 @@ void TestActions::downloadUnwritableDesktopFails()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString source = Fixtures::quadrantPng(dir.path());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({source});
 
     QVERIFY(QFile::setPermissions(desktopPath(), QFileDevice::ReadOwner | QFileDevice::ExeOwner));
@@ -271,8 +271,8 @@ void TestActions::downloadDesktopMissingFallsBackToHome()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString source = Fixtures::quadrantPng(dir.path(), "home.png");
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({source});
 
     QVERIFY(QDir(desktopPath()).removeRecursively());
@@ -290,8 +290,8 @@ void TestActions::saveAsWritesChosenPath()
     QVERIFY(dir.isValid());
     const QString source = Fixtures::quadrantPng(dir.path());
     const QString target = QDir(dir.path()).filePath("chosen-target.png");
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({source});
 
     UiDriver::autoAcceptSaveDialog(target);
@@ -306,8 +306,8 @@ void TestActions::saveAsCancelLeavesStatus()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString source = Fixtures::quadrantPng(dir.path());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({source});
     const QString before = ViewerTestAccess::statusText(viewer);
 
@@ -327,8 +327,8 @@ void TestActions::saveAsOverwriteFails()
         QVERIFY(file.open(QIODevice::WriteOnly));
         file.write("old");
     }
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({source});
 
     // Q13: QFile::copy does not overwrite, even after the dialog's confirmation.
@@ -342,8 +342,8 @@ void TestActions::saveAsSourceEqualsDestination()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString source = Fixtures::quadrantPng(dir.path());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({source});
 
     UiDriver::autoAcceptSaveDialog(source);
@@ -361,8 +361,8 @@ void TestActions::editImageSuccessAndFailure()
     QVERIFY(bin.isValid());
     FakeTool xdg(bin.path(), "xdg-open");
     const QString file = Fixtures::quadrantPng(dir.path());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({file});
 
     {
@@ -387,8 +387,8 @@ void TestActions::openFileLocationSilentOnSuccess()
     QVERIFY(bin.isValid());
     FakeTool dbus(bin.path(), "dbus-send");
     const QString file = Fixtures::quadrantPng(dir.path());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({file});
 
     TestPath path(bin.path());
@@ -404,8 +404,8 @@ void TestActions::openFileLocationFailure()
     QTemporaryDir emptyBin;
     QVERIFY(emptyBin.isValid());
     const QString file = Fixtures::quadrantPng(dir.path());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({file});
 
     TestPath path(emptyBin.path());
@@ -423,8 +423,8 @@ void TestActions::deleteSuccessKeepsList()
     QVERIFY(bin.isValid());
     FakeTool gio(bin.path(), "gio");
     const QStringList files{Fixtures::quadrantPng(dir.path(), "a.png"), Fixtures::quadrantPng(dir.path(), "b.png")};
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages(files);
 
     TestPath path(bin.path());
@@ -445,8 +445,8 @@ void TestActions::deleteCommandError()
     FakeTool del(bin.path(), "fakedel");
     del.exitCode(3);
     const QString file = Fixtures::quadrantPng(dir.path());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig({{"deleteCommand", "fakedel"}}));
+    AppConfig config_viewer(makeConfig({{"deleteCommand", "fakedel"}}));
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({file});
 
     TestPath path(bin.path());
@@ -461,8 +461,8 @@ void TestActions::deleteTrashUnavailableCancel()
     QTemporaryDir emptyBin;
     QVERIFY(emptyBin.isValid());
     const QString file = Fixtures::quadrantPng(dir.path());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({file});
 
     TestPath path(emptyBin.path());
@@ -479,8 +479,8 @@ void TestActions::deleteTrashUnavailableEscape()
     QTemporaryDir emptyBin;
     QVERIFY(emptyBin.isValid());
     const QString file = Fixtures::quadrantPng(dir.path());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({file});
 
     TestPath path(emptyBin.path());
@@ -497,8 +497,8 @@ void TestActions::deleteTrashUnavailableReturnIsCancel()
     QTemporaryDir emptyBin;
     QVERIFY(emptyBin.isValid());
     const QString file = Fixtures::quadrantPng(dir.path());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({file});
 
     TestPath path(emptyBin.path());
@@ -515,8 +515,8 @@ void TestActions::deleteTrashUnavailableYes()
     QTemporaryDir emptyBin;
     QVERIFY(emptyBin.isValid());
     const QString file = Fixtures::quadrantPng(dir.path());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({file});
 
     TestPath path(emptyBin.path());
@@ -533,8 +533,8 @@ void TestActions::deleteYesInReadOnlyDirectory()
     QTemporaryDir emptyBin;
     QVERIFY(emptyBin.isValid());
     const QString file = Fixtures::quadrantPng(dir.path());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({file});
 
     TestPath path(emptyBin.path());
@@ -555,8 +555,8 @@ void TestActions::deleteKeyAndButtonBothRoute()
     QVERIFY(bin.isValid());
     FakeTool gio(bin.path(), "gio");
     const QString file = Fixtures::quadrantPng(dir.path());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({file});
     viewer.show();
     QCoreApplication::processEvents();
@@ -573,8 +573,8 @@ void TestActions::deleteKeyAndButtonBothRoute()
 
 void TestActions::deleteNoImagesIsNoOp()
 {
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     ViewerTestAccess::deleteImage(viewer);
     QCOMPARE(ViewerTestAccess::statusText(viewer), QString());
 }
@@ -586,8 +586,8 @@ void TestActions::reloadShowsReloadedEvenIfLoadFails()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString file = Fixtures::quadrantPng(dir.path());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({file});
 
     // Break the file on disk, then reload.

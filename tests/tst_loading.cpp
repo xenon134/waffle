@@ -137,8 +137,8 @@ void TestLoading::nativePngLoad()
     const QString png = Fixtures::quadrantPng(dir.path());
     const QString other = Fixtures::solidPng(dir.path(), 4, 4);
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({png, other});
 
     QCOMPARE(windowTitleOf(viewer), QStringLiteral("quad.png - Waffle"));
@@ -152,8 +152,8 @@ void TestLoading::nativeJpegLoad()
     QVERIFY(dir.isValid());
     const QString jpeg = Fixtures::solidJpeg(dir.path(), 16, 9);
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({jpeg});
 
     QCOMPARE(windowTitleOf(viewer), QStringLiteral("solid.jpg - Waffle"));
@@ -168,8 +168,8 @@ void TestLoading::infoLabelFormat()
     const QString png = Fixtures::quadrantPng(dir.path());
     const QString other = Fixtures::solidPng(dir.path(), 4, 4);
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({png, other});
     viewer.resize(1043, 600);
     viewer.show();
@@ -211,8 +211,8 @@ void TestLoading::failureMatrix()
     else if (kind == "truncated") path = Fixtures::truncatedJpeg(dir.path());
     else path = dir.path();
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({path});
 
     QCOMPARE(imageLabelText(viewer),
@@ -236,8 +236,8 @@ void TestLoading::proxyFailureKeepsPreviousState()
     const QString good = Fixtures::quadrantPng(dir.path());
     const QString heic = copyAs(good, dir.path(), "broken.heic");
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({good});
     const QString oldTitle = windowTitleOf(viewer);
     const QSize oldSize = ViewerTestAccess::originalPixmap(viewer).size();
@@ -261,8 +261,8 @@ void TestLoading::decodeFailureKeepsLeftLabel()
     const QString good = Fixtures::quadrantPng(dir.path());
     const QString bad = Fixtures::textAsImage(dir.path());
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({good});
     const QString oldLeft = ViewerTestAccess::leftText(viewer);
     QVERIFY(!oldLeft.isEmpty());
@@ -283,8 +283,8 @@ void TestLoading::alphaCompositedOnWhite()
     QVERIFY(dir.isValid());
     const QString alpha = Fixtures::alphaPng(dir.path());
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({alpha});
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
 
@@ -305,8 +305,8 @@ void TestLoading::alphaInFitAndCustom()
     const QString alpha = Fixtures::alphaPng(dir.path());
     const QString jpeg = Fixtures::solidJpeg(dir.path(), 4, 4);
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({alpha});
     viewer.resize(400, 300);
     viewer.show();
@@ -337,8 +337,8 @@ void TestLoading::reloadAfterSizeChange()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString file = Fixtures::quadrantPng(dir.path());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({file});
     QVERIFY(ViewerTestAccess::leftText(viewer).contains("8 x 8"));
 
@@ -353,8 +353,8 @@ void TestLoading::reloadSameSizeNewPixels()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString file = Fixtures::solidPng(dir.path(), 8, 8, Qt::red, QStringLiteral("same.png"));
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({file});
     QCOMPARE(ViewerTestAccess::originalPixmap(viewer).toImage().pixelColor(0, 0), QColor(Qt::red));
 
@@ -386,8 +386,8 @@ void TestLoading::proxyCallsMagickOnceThenCacheHit()
     TestPath path(bin.path());
 
     const QString heic = copyAs(png, dir.path(), "photo.heic");
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
 
     ViewerTestAccess::loadImage(viewer, heic);
     QCOMPARE(magick.callCount(), 1);
@@ -414,8 +414,8 @@ void TestLoading::proxyIdenticalBytesShareCacheFile()
     const QString second = copyAs(png, dir.path(), "second.heic");
     QCOMPARE(md5Of(first), md5Of(second));
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     ViewerTestAccess::loadImage(viewer, first);
     ViewerTestAccess::loadImage(viewer, second);
     QCOMPARE(magick.callCount(), 1); // identical bytes -> one cache file
@@ -453,8 +453,8 @@ void TestLoading::proxyExtension_matrix()
     TestPath path(bin.path());
 
     const QString file = copyAs(png, dir.path(), "image." + suffix);
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     ViewerTestAccess::loadImage(viewer, file);
 
     QCOMPARE(magick.callCount(), proxy ? 1 : 0);
@@ -477,8 +477,8 @@ void TestLoading::proxyUsesConfiguredMagickPath()
     TestPath path(pathBin.path());
 
     const QString heic = copyAs(png, dir.path(), "photo.heic");
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig({{"magickPath", configured.path()}}));
+    AppConfig config_viewer(makeConfig({{"magickPath", configured.path()}}));
+    ImageViewer viewer(config_viewer);
     ViewerTestAccess::loadImage(viewer, heic);
 
     QCOMPARE(configured.callCount(), 1);
@@ -497,8 +497,8 @@ void TestLoading::proxyEmptyMagickPathUsesPath()
     TestPath path(bin.path());
 
     const QString heic = copyAs(png, dir.path(), "photo.heic");
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig({{"magickPath", ""}}));
+    AppConfig config_viewer(makeConfig({{"magickPath", ""}}));
+    ImageViewer viewer(config_viewer);
     ViewerTestAccess::loadImage(viewer, heic);
     QCOMPARE(magick.callCount(), 1);
 }
@@ -514,8 +514,8 @@ void TestLoading::proxyConversionFailure()
     TestPath path(bin.path());
 
     const QString heic = copyAs(Fixtures::quadrantPng(dir.path()), dir.path(), "bad.heic");
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     ViewerTestAccess::loadImage(viewer, heic);
     QCOMPARE(imageLabelText(viewer),
              QStringLiteral("Failed to convert bad.heic (check that ImageMagick is installed, or set magickPath in config.ini)"));
@@ -531,8 +531,8 @@ void TestLoading::proxyNoOutputFailsToLoad()
     TestPath path(bin.path());
 
     const QString heic = copyAs(Fixtures::quadrantPng(dir.path()), dir.path(), "empty.heic");
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     ViewerTestAccess::loadImage(viewer, heic);
     QCOMPARE(imageLabelText(viewer), QStringLiteral("Failed to load image: empty.heic"));
 }
@@ -548,8 +548,8 @@ void TestLoading::proxyGarbagePoisonsCache()
     TestPath path(bin.path());
 
     const QString heic = copyAs(Fixtures::quadrantPng(dir.path()), dir.path(), "garbage.heic");
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
 
     ViewerTestAccess::loadImage(viewer, heic);
     QCOMPARE(imageLabelText(viewer), QStringLiteral("Failed to load image: garbage.heic"));
@@ -568,8 +568,8 @@ void TestLoading::proxyUnreadableSource()
     const QString heic = copyAs(Fixtures::quadrantPng(dir.path()), dir.path(), "secret.heic");
     QVERIFY(QFile::setPermissions(heic, QFileDevice::Permissions()));
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     ViewerTestAccess::loadImage(viewer, heic);
     QFile::setPermissions(heic, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
     QCOMPARE(imageLabelText(viewer), QStringLiteral("Failed to open file: secret.heic"));
@@ -600,8 +600,8 @@ void TestLoading::realFiles()
         if (QStandardPaths::findExecutable("magick").isEmpty()
             && QStandardPaths::findExecutable("convert").isEmpty())
             QSKIP("no ImageMagick on this machine");
-        ImageViewer viewer;
-        viewer.setConfigPath(makeConfig());
+        AppConfig config_viewer(makeConfig());
+        ImageViewer viewer(config_viewer);
         viewer.loadImages({path});
         QVERIFY2(!ViewerTestAccess::originalPixmap(viewer).isNull(),
                  qPrintable(ViewerTestAccess::statusText(viewer)));
@@ -611,8 +611,8 @@ void TestLoading::realFiles()
     if (!QImageReader::supportedImageFormats().contains(suffix.toUtf8()))
         QSKIP("this QImageReader build does not list the format");
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({path});
     QVERIFY2(!ViewerTestAccess::originalPixmap(viewer).isNull(),
              qPrintable(ViewerTestAccess::statusText(viewer)));

@@ -1,3 +1,4 @@
+#include "appconfig.h"
 #include "imageviewer.h"
 #include "startup.h"
 
@@ -60,7 +61,7 @@ private slots:
     void closeEventMaximizedPersistsMinusOnes();
     void closeEventKeepsUnrelatedKeysAndDropsComments();
     void closeEventUnwritablePathDoesNotCrash();
-    void closeEventWithoutConfigDoesNotCrash();
+    void windowGeometryDefaults();
 
     // computeStartupGeometry
     void startupGeometry_data();
@@ -96,9 +97,8 @@ void TestConfig::configValue()
 
     const QString path = ini.isNull() ? QDir(waffleTestEnvironment().tempPath()).filePath("never-written.ini")
                                      : writeIniFile(ini.toUtf8());
-    ImageViewer viewer;
-    viewer.setConfigPath(path);
-    QCOMPARE(viewer.configValue(key, defaultValue), expected);
+    AppConfig config(path);
+    QCOMPARE(config.value(key, defaultValue), expected);
 }
 
 // ------------------------------------------------------------- configPathList
@@ -124,20 +124,18 @@ void TestConfig::configPathList()
     QFETCH(QStringList, expected);
 
     const QString path = writeSettings({{"k", raw}});
-    ImageViewer viewer;
-    viewer.setConfigPath(path);
-    QCOMPARE(viewer.configPathList("k", defaults), expected);
+    AppConfig config(path);
+    QCOMPARE(config.pathList("k", defaults), expected);
 }
 
 void TestConfig::configPathListKeyCaseSensitivity()
 {
     const QString path = writeSettings({{"Key", "x"}});
-    ImageViewer viewer;
-    viewer.setConfigPath(path);
+    AppConfig config(path);
 
     // Probe result: QSettings INI keys are case-sensitive on Unix.
-    QCOMPARE(viewer.configPathList("key", QStringList{"def"}), QStringList{"def"});
-    QCOMPARE(viewer.configPathList("Key", QStringList{"def"}), QStringList{"x"});
+    QCOMPARE(config.pathList("key", QStringList{"def"}), QStringList{"def"});
+    QCOMPARE(config.pathList("Key", QStringList{"def"}), QStringList{"x"});
 }
 
 // ----------------------------------------------------------- resolveConfigPath
@@ -148,17 +146,17 @@ void TestConfig::configPathResolution()
 
     {
         ScopedEnvUnset unset("WaffleImager_config");
-        QCOMPARE(resolveConfigPath(), appDirConfig);
+        QCOMPARE(AppConfig::resolvePath(), appDirConfig);
     }
     {
         ScopedEnv env("WaffleImager_config", QByteArray("/tmp/custom.ini"));
-        QCOMPARE(resolveConfigPath(), QStringLiteral("/tmp/custom.ini"));
+        QCOMPARE(AppConfig::resolvePath(), QStringLiteral("/tmp/custom.ini"));
     }
     {
         // Pinned: set-but-empty is still "set" - the empty path is used as-is.
         ScopedEnv env("WaffleImager_config", QByteArray());
         QVERIFY(qEnvironmentVariableIsSet("WaffleImager_config"));
-        QCOMPARE(resolveConfigPath(), QString());
+        QCOMPARE(AppConfig::resolvePath(), QString());
     }
 }
 
@@ -167,8 +165,8 @@ void TestConfig::configPathResolution()
 void TestConfig::closeEventPersistsGeometry()
 {
     const QString path = writeIniFile("");
-    ImageViewer viewer;
-    viewer.setConfigPath(path);
+    AppConfig config_viewer(path);
+    ImageViewer viewer(config_viewer);
     viewer.setGeometry(123, 45, 640, 480);
     viewer.show();
     QCoreApplication::processEvents();
@@ -187,8 +185,8 @@ void TestConfig::closeEventPersistsGeometry()
 void TestConfig::closeEventMaximizedPersistsMinusOnes()
 {
     const QString path = writeIniFile("");
-    ImageViewer viewer;
-    viewer.setConfigPath(path);
+    AppConfig config_viewer(path);
+    ImageViewer viewer(config_viewer);
     viewer.showMaximized();
     QCoreApplication::processEvents();
     QVERIFY(viewer.isMaximized());
@@ -204,8 +202,8 @@ void TestConfig::closeEventMaximizedPersistsMinusOnes()
 void TestConfig::closeEventKeepsUnrelatedKeysAndDropsComments()
 {
     const QString path = writeIniFile("; a comment that QSettings will drop\nmagickPath=/some/magick\ndeleteCommand=rm\n");
-    ImageViewer viewer;
-    viewer.setConfigPath(path);
+    AppConfig config_viewer(path);
+    ImageViewer viewer(config_viewer);
     viewer.setGeometry(10, 20, 300, 200);
     viewer.show();
     QCoreApplication::processEvents();
@@ -226,8 +224,8 @@ void TestConfig::closeEventUnwritablePathDoesNotCrash()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     QVERIFY(QFile::setPermissions(dir.path(), QFileDevice::ReadOwner | QFileDevice::ExeOwner));
-    ImageViewer viewer;
-    viewer.setConfigPath(QDir(dir.path()).filePath("config.ini"));
+    AppConfig config_viewer(QDir(dir.path()).filePath("config.ini"));
+    ImageViewer viewer(config_viewer);
     viewer.setGeometry(1, 2, 300, 200);
     viewer.show();
     QCoreApplication::processEvents();
@@ -236,13 +234,16 @@ void TestConfig::closeEventUnwritablePathDoesNotCrash()
                                   QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
 }
 
-void TestConfig::closeEventWithoutConfigDoesNotCrash()
+void TestConfig::windowGeometryDefaults()
 {
-    ImageViewer viewer;
-    viewer.setGeometry(1, 2, 300, 200);
-    viewer.show();
-    QCoreApplication::processEvents();
-    viewer.close();
+    // Missing keys fall back to the given position and size.
+    const QString path = writeIniFile("");
+    AppConfig config(path);
+    const AppConfig::GeometryValues geometry = config.windowGeometry(QPoint(7, 9), QSize(1043, 600));
+    QCOMPARE(geometry.x, 7);
+    QCOMPARE(geometry.y, 9);
+    QCOMPARE(geometry.w, 1043);
+    QCOMPARE(geometry.h, 600);
 }
 
 // ------------------------------------------------------ computeStartupGeometry

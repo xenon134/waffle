@@ -34,7 +34,6 @@ QImage shownImage(ImageViewer &viewer)
 // Displays `file` in a shown viewer of a fixed size.
 void showViewer(ImageViewer &viewer, const QString &file, const QSize &size = QSize(800, 600))
 {
-    viewer.setConfigPath(makeConfig());
     viewer.resize(size);
     viewer.show();
     viewer.loadImages({file});
@@ -111,7 +110,8 @@ void TestZoom::sizesForExtremeImages()
     QVERIFY(dir.isValid());
     const QString file = Fixtures::solidPng(dir.path(), imageSize.width(), imageSize.height(), Qt::darkCyan, name);
 
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, file);
 
     // Fit: the label pixmap matches the reference scaling for the viewport.
@@ -137,7 +137,8 @@ void TestZoom::transformThreshold()
     QVERIFY(dir.isValid());
     const QString file = Fixtures::quadrantPng(dir.path());
 
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, file);
     int viewportWidth = viewportSize(viewer).width();
     if (viewportWidth % 4 != 0) {
@@ -180,7 +181,8 @@ void TestZoom::oneKeyOneButtonFitButton()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::quadrantPng(dir.path()));
 
     QTest::keyClick(&viewer, Qt::Key_1);
@@ -195,7 +197,8 @@ void TestZoom::wheelStepIsExact()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 4, 4));
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
 
@@ -212,7 +215,8 @@ void TestZoom::wheelUpDownSymmetric()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 4, 4));
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
 
@@ -226,7 +230,8 @@ void TestZoom::wheelMinimumClamp()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 4, 4));
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
 
@@ -242,7 +247,8 @@ void TestZoom::wheelZeroAndHorizontalDeltaIgnored()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 4, 4));
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
 
@@ -262,7 +268,8 @@ void TestZoom::wheelFromFitStartsAtDisplayedWidth()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::quadrantPng(dir.path()));
     QCOMPARE(ViewerTestAccess::zoomState(viewer), ImageViewer::ZoomState::Fit);
 
@@ -278,7 +285,8 @@ void TestZoom::wheelAnchorInvariant()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 1000, 800));
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
 
@@ -317,7 +325,8 @@ void TestZoom::wheelSmallImageKeepsScrollAtZero()
     // ignored, so the anchor is approximate - the scrollbars cannot move.
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::quadrantPng(dir.path()));
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
 
@@ -334,7 +343,8 @@ void TestZoom::unboundedZoomOnTinyImage()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 4, 4));
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
 
@@ -350,7 +360,8 @@ void TestZoom::keyboardZoomIsInvertedAndAnchorsTopLeft()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 1000, 800));
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
     QScrollBar *hBar = ViewerTestAccess::scrollArea(viewer)->horizontalScrollBar();
@@ -377,8 +388,8 @@ void TestZoom::keyboardZoomIsInvertedAndAnchorsTopLeft()
 
 void TestZoom::noImageNoCrash()
 {
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.show();
     QCoreApplication::processEvents();
 
@@ -391,8 +402,8 @@ void TestZoom::noImageNoCrash()
 void TestZoom::infoDisplayClearsWithoutImage()
 {
     // Defensive branch of updateInfoDisplay: no pixmap -> both labels cleared.
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     ViewerTestAccess::leftLabel(viewer)->setText("left");
     ViewerTestAccess::rightLabel(viewer)->setText("right");
     ViewerTestAccess::updateInfoDisplay(viewer);
@@ -406,7 +417,8 @@ void TestZoom::resizeRefitsOnlyInFit()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::quadrantPng(dir.path()));
     const QSize before = ViewerTestAccess::imageLabel(viewer)->pixmap().size();
 
@@ -426,8 +438,8 @@ void TestZoom::firstShowRefits()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.resize(400, 300);
     viewer.loadImages({Fixtures::quadrantPng(dir.path())}); // loaded before the first show
     viewer.show();
@@ -444,7 +456,8 @@ void TestZoom::panMovesScrollbarsOppositeToMouse()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 1000, 800));
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
     QScrollBar *hBar = ViewerTestAccess::scrollArea(viewer)->horizontalScrollBar();
@@ -462,7 +475,8 @@ void TestZoom::panOnlyWithLeftButton()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 1000, 800));
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
     QScrollBar *hBar = ViewerTestAccess::scrollArea(viewer)->horizontalScrollBar();
@@ -479,7 +493,8 @@ void TestZoom::panCursorShapes()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 1000, 800));
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
 
@@ -494,7 +509,8 @@ void TestZoom::panNoMovementWhenImageFits()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 4, 4));
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
     QScrollBar *hBar = ViewerTestAccess::scrollArea(viewer)->horizontalScrollBar();
@@ -507,7 +523,8 @@ void TestZoom::panReleaseOutsideViewport()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::solidPng(dir.path(), 1000, 800));
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
 
@@ -524,7 +541,8 @@ void TestZoom::fullscreenHidesBottomBarAndRefits()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::quadrantPng(dir.path()));
     const QSize fitBefore = ViewerTestAccess::imageLabel(viewer)->pixmap().size();
 
@@ -551,7 +569,8 @@ void TestZoom::fullscreenKeepsCustomSize()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::quadrantPng(dir.path()));
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
     const QSize oneSize = ViewerTestAccess::imageLabel(viewer)->pixmap().size();
@@ -567,7 +586,8 @@ void TestZoom::maximizeAndMinimizeDoNotToggleFullscreenUi()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::quadrantPng(dir.path()));
 
     viewer.showMaximized();
@@ -589,7 +609,8 @@ void TestZoom::f11DoesNothing()
     // Q19: F11 is not bound by the application.
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     showViewer(viewer, Fixtures::quadrantPng(dir.path()));
     QTest::keyClick(&viewer, Qt::Key_F11);
     QCoreApplication::processEvents();

@@ -41,6 +41,7 @@
 #include <map>
 #include <algorithm>
 #include <random>
+#include "appconfig.h"
 #include "platform.h"
 #include "imagelist.h"
 
@@ -67,19 +68,9 @@ class ImageViewer : public QWidget {
     friend struct ViewerTestAccess;
 #endif
 public:
-    void setConfigPath(const QString& path);
-
-    // Reads a config key, falling back to `defaultValue` when the key is
-    // missing or deliberately left empty (empty means "use platform default").
-    QString configValue(const QString &key, const QString &defaultValue) const;
-
-    // Reads a semicolon-separated list of directories from the config, falling
-    // back to `defaults` when the key is empty.
-    QStringList configPathList(const QString &key, const QStringList &defaults) const;
-
     enum class ZoomState { Fit, One, Custom };
 
-    ImageViewer();
+    explicit ImageViewer(AppConfig &config);
 
     void loadImages(const QStringList &fileNames);
 
@@ -145,7 +136,7 @@ private:
     int currentImageIndex = 0;
     QPoint lastMousePos;
     bool isPanning = false;
-    QSettings* configFile = nullptr;
+    AppConfig &config;
     
     bool isCasualMode = false;
     QString casualJsonPath;

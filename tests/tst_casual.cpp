@@ -67,9 +67,8 @@ QStringList makeImages(const QString &dir, int count)
 }
 
 // Loads casual mode into a fresh viewer.
-void startCasual(ImageViewer &viewer, const QString &configPath)
+void startCasual(ImageViewer &viewer)
 {
-    viewer.setConfigPath(configPath);
     viewer.loadImages(QStringList());
 }
 
@@ -139,8 +138,9 @@ void TestCasual::orderingWithoutHistoryIsShuffled()
     QSet<QString> firstElements;
     for (int run = 0; run < 30; ++run) {
         QFile::remove(historyPath());
-        ImageViewer viewer;
-        startCasual(viewer, casualConfig({dir.path()}));
+        AppConfig config_viewer(casualConfig({dir.path()}));
+        ImageViewer viewer(config_viewer);
+        startCasual(viewer);
 
         QStringList images = ViewerTestAccess::images(viewer);
         QCOMPARE(images.size(), files.size());
@@ -167,8 +167,9 @@ void TestCasual::orderingUsesAscendingBins()
     history[files[3]] = 1;
     writeHistory(history);
 
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     const QStringList images = ViewerTestAccess::images(viewer);
     QCOMPARE(images.size(), 4);
 
@@ -195,8 +196,9 @@ void TestCasual::statsStringFormatAndOrder()
     history[files[3]] = 1;
     writeHistory(history);
 
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     // Ascending count order, "<count>x<files>" joined by spaces.
     QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("0x1 1x1 2x2"));
 }
@@ -205,8 +207,9 @@ void TestCasual::noCasualImagesFound()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     QVERIFY(ViewerTestAccess::images(viewer).isEmpty());
     QCOMPARE(ViewerTestAccess::imageLabel(viewer)->text(), QStringLiteral("No casual images found."));
 }
@@ -216,8 +219,9 @@ void TestCasual::duplicateDirectoriesProduceDuplicates()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     makeImages(dir.path(), 2);
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path(), dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path(), dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     QCOMPARE(ViewerTestAccess::images(viewer).size(), 4);
 }
 
@@ -228,8 +232,9 @@ void TestCasual::scanIsNonRecursive()
     makeImages(dir.path(), 1);
     QVERIFY(QDir(dir.path()).mkdir("sub"));
     Fixtures::quadrantPng(QDir(dir.path()).filePath("sub"), "nested.png");
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     QCOMPARE(ViewerTestAccess::images(viewer).size(), 1);
 }
 
@@ -244,8 +249,9 @@ void TestCasual::historyKeysWithoutFilesAreIgnored()
     history[files[0]] = 0;
     writeHistory(history);
 
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     QCOMPARE(ViewerTestAccess::images(viewer), files);
     QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("0x1"));
 }
@@ -284,8 +290,9 @@ void TestCasual::historyParsing()
     history[nativeKey(files[0])] = value;
     writeHistory(history);
 
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     QCOMPARE(ViewerTestAccess::statusText(viewer), expectedStats);
     QCOMPARE(ViewerTestAccess::images(viewer).size(), 2);
 }
@@ -301,8 +308,9 @@ void TestCasual::arrayRootIsTreatedAsEmptyObject()
     file.write("[1, 2, 3]");
     file.close();
 
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     // Not a parse error; doc.object() on an array root is an empty object.
     QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("0x2"));
 }
@@ -317,8 +325,9 @@ void TestCasual::emptyFileIsCorrupt()
     QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
     file.close();
 
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     // Startup error, then the per-view error while incrementing; the final
     // message is the one from loadImage.
     QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("Error: Log file corrupted on read."));
@@ -337,8 +346,9 @@ void TestCasual::unreadableFile()
     file.close();
     QVERIFY(QFile::setPermissions(historyPath(), QFileDevice::Permissions()));
 
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("Error: Cannot open log file to save."));
     QVERIFY(QFile::setPermissions(historyPath(), QFileDevice::ReadOwner | QFileDevice::WriteOwner));
 }
@@ -351,8 +361,9 @@ void TestCasual::historyPathUsesAppDataLocation()
     QVERIFY(dir.isValid());
     makeImages(dir.path(), 1);
 
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     QCOMPARE(ViewerTestAccess::casualJsonPath(viewer), historyPath());
     QVERIFY(QFile::exists(historyPath()));
 }
@@ -366,8 +377,9 @@ void TestCasual::historyPathUsesAppDataEnvWhenSet()
     makeImages(dir.path(), 1);
 
     ScopedEnv env("APPDATA", appData.path());
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
 
     const QString expected = QDir(appData.path()).filePath("imager/casual_browsing_mode_images.json");
     QCOMPARE(ViewerTestAccess::casualJsonPath(viewer), expected);
@@ -382,8 +394,9 @@ void TestCasual::historyDirectoryIsCreatedOnDemand()
     QDir(QFileInfo(historyPath()).absolutePath()).removeRecursively();
     QVERIFY(!QFileInfo::exists(QFileInfo(historyPath()).absolutePath()));
 
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     QVERIFY(QFileInfo::exists(historyPath()));
 }
 
@@ -395,8 +408,9 @@ void TestCasual::countingFirstViewRevisitReload()
     QVERIFY(dir.isValid());
     makeImages(dir.path(), 2);
 
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     const QString first = nativeKey(ViewerTestAccess::images(viewer).first());
     QCOMPARE(readHistory().value(first).toInt(), 1);
 
@@ -421,8 +435,9 @@ void TestCasual::failedDecodeDoesNotIncrement()
     makeImages(dir.path(), 1);
     const QString broken = Fixtures::textAsImage(dir.path(), QStringLiteral("broken.jpg"));
 
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     QCOMPARE(ViewerTestAccess::images(viewer).size(), 2);
 
     // The startup order is shuffled, so drop whatever it recorded first.
@@ -444,8 +459,8 @@ void TestCasual::nonCasualModeNeverTouchesHistory()
     const QString image = Fixtures::quadrantPng(dir.path());
     QFile::remove(historyPath());
 
-    ImageViewer viewer;
-    viewer.setConfigPath(casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
     viewer.loadImages(QStringList{image});
     QVERIFY(!QFile::exists(historyPath()));
 }
@@ -461,8 +476,9 @@ void TestCasual::otherKeysArePreserved()
     history[files[0]] = 5;
     writeHistory(history);
 
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     const QJsonObject after = readHistory();
     QCOMPARE(after.value(QStringLiteral("some/other/key.png")).toInt(), 3);
     QCOMPARE(after.value(files[0]).toInt(), 6);
@@ -474,8 +490,9 @@ void TestCasual::outputIsIndentedJson()
     QVERIFY(dir.isValid());
     makeImages(dir.path(), 1);
 
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     QFile file(historyPath());
     QVERIFY(file.open(QIODevice::ReadOnly));
     const QString content = QString::fromUtf8(file.readAll());
@@ -495,8 +512,9 @@ void TestCasual::corruptFileIsOverwrittenWithOneEntry()
         file.write("this is not json");
     }
 
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     // Q11: history is lost - the corrupt file is replaced by the current entry.
     const QJsonObject after = readHistory();
     QCOMPARE(after.size(), 1);
@@ -510,8 +528,9 @@ void TestCasual::writeFailureFileIsDirectory()
     makeImages(dir.path(), 1);
     QDir().mkpath(historyPath()); // the "file" is a directory
 
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("Error: Cannot open log file to save."));
     QDir(historyPath()).removeRecursively();
 }
@@ -525,8 +544,9 @@ void TestCasual::writeFailureReadOnlyDirectory()
     QDir().mkpath(parent);
     QVERIFY(QFile::setPermissions(parent, QFileDevice::ReadOwner | QFileDevice::ExeOwner));
 
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     QVERIFY(QFile::setPermissions(parent,
                                   QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
     QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("Error: Cannot open log file to save."));
@@ -544,8 +564,9 @@ void TestCasual::writeFailureCannotCreateDirectory()
         QVERIFY(blocker.open(QIODevice::WriteOnly));
     }
 
-    ImageViewer viewer;
-    startCasual(viewer, casualConfig({dir.path()}));
+    AppConfig config_viewer(casualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
     QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("Error: Failed to create log directory."));
     QFile::remove(parent);
 }

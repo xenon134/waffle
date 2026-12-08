@@ -1,27 +1,6 @@
 #include "imageviewer.h"
 
-void ImageViewer::setConfigPath(const QString& path) {
-    configFile = new QSettings(path, QSettings::IniFormat, this);
-}
-
-QString ImageViewer::configValue(const QString &key, const QString &defaultValue) const {
-    const QString value = configFile ? configFile->value(key).toString().trimmed() : QString();
-    return value.isEmpty() ? defaultValue : value;
-}
-
-QStringList ImageViewer::configPathList(const QString &key, const QStringList &defaults) const {
-    const QString raw = configValue(key, QString());
-    if (raw.isEmpty()) return defaults;
-    QStringList paths;
-    const QStringList parts = raw.split(';', Qt::SkipEmptyParts);
-    for (const QString &part : parts) {
-        const QString path = part.trimmed();
-        if (!path.isEmpty()) paths << QDir::fromNativeSeparators(path);
-    }
-    return paths.isEmpty() ? defaults : paths;
-}
-
-ImageViewer::ImageViewer() {
+ImageViewer::ImageViewer(AppConfig &config) : config(config) {
     setWindowTitle("Waffle");
     resize(WaffleConstants::DefaultWindowWidth, WaffleConstants::DefaultWindowHeight);
     setStyleSheet(WaffleConstants::BackgroundStyle);
@@ -152,7 +131,7 @@ void ImageViewer::loadImages(const QStringList &fileNames) {
         
         // Scan for files
         QStringList foundFiles;
-        const QStringList dirs = configPathList("casualDirectories", Platform::defaultCasualDirectories());
+        const QStringList dirs = config.casualDirectories();
         debugStream << "Scanning " << dirs.size() << " directories.\n";
         for (const QString &d : dirs) {
             foundFiles << listImageFiles(d);
@@ -278,8 +257,8 @@ void ImageViewer::loadImage(const QString &fileName) {
         QDir().mkpath(tempDir);
         QString tempPath = QDir(tempDir).filePath(hex + ".png");
 
-        if (!QFileInfo::exists(tempPath) && configFile) {
-            const QString magickPath = configValue("magickPath", Platform::defaultMagickPath());
+        if (!QFileInfo::exists(tempPath)) {
+            const QString magickPath = config.magickPath();
             int rc = QProcess::execute(magickPath, QStringList() << fileName << tempPath);
             if (rc != 0) {
                 imageLabel->setText(QString("Failed to convert %1 (check that ImageMagick is installed, or set magickPath in config.ini)").arg(fi.fileName()));
@@ -399,8 +378,7 @@ void ImageViewer::reloadImage() {
 void ImageViewer::editImage() {
     if (!images.isEmpty()) {
         const QString error = Platform::openInEditor(
-            images[currentImageIndex],
-            configValue("editorCommand", Platform::defaultEditorCommand()));
+            images[currentImageIndex], config.editorCommand());
         setStatus(error.isEmpty() ? "Opened in editor" : "Fail: " + error);
     }
 }
@@ -413,11 +391,10 @@ void ImageViewer::openFileLocation() {
 }
 
 void ImageViewer::deleteImage() {
-    if (!images.isEmpty() && configFile) {
+    if (!images.isEmpty()) {
         const QString filePath = images[currentImageIndex];
         const Platform::DeleteOutcome outcome = Platform::deleteFile(
-            filePath,
-            configValue("deleteCommand", Platform::defaultDeleteCommand()));
+            filePath, config.deleteCommand());
 
         if (outcome.status == Platform::DeleteOutcome::Deleted) {
             setStatus("Deleted!");
@@ -478,20 +455,12 @@ void ImageViewer::keyPressEvent(QKeyEvent *event) {
 }
 
 void ImageViewer::closeEvent(QCloseEvent *event) {
-    if (configFile) {
-        if (isMaximized()) {
-            configFile->setValue("WindowPosX", -1);
-            configFile->setValue("WindowPosY", -1);
-            configFile->setValue("Width", -1);
-            configFile->setValue("Height", -1);
-        } else {
-            configFile->setValue("WindowPosX", x());
-            configFile->setValue("WindowPosY", y());
-            configFile->setValue("Width", width());
-            configFile->setValue("Height", height());
-        }
-        configFile->sync();
+    if (isMaximized()) {
+        config.saveMaximizedGeometry();
+    } else {
+        config.saveWindowGeometry(QRect(x(), y(), width(), height()));
     }
+    config.sync();
     QWidget::closeEvent(event);
 }
 

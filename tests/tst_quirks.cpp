@@ -102,8 +102,8 @@ void TestQuirks::quirk_Q01_emptyListMeansCasualMode()
     QVERIFY(dir.isValid());
     Fixtures::quadrantPng(dir.path());
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig({{"casualDirectories", dir.path()}}));
+    AppConfig config_viewer(makeConfig({{"casualDirectories", dir.path()}}));
+    ImageViewer viewer(config_viewer);
     viewer.loadImages(QStringList()); // "no images" == casual browsing
 
     QVERIFY(ViewerTestAccess::isCasualMode(viewer));
@@ -137,8 +137,8 @@ void TestQuirks::quirk_Q04_plusZoomsOutMinusZoomsInTopLeftAnchor()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.resize(800, 600);
     viewer.show();
     viewer.loadImages({Fixtures::solidPng(dir.path(), 1000, 800)});
@@ -162,8 +162,8 @@ void TestQuirks::quirk_Q05_wheelStepSignOnlyNoMaximum()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.resize(800, 600);
     viewer.show();
     viewer.loadImages({Fixtures::solidPng(dir.path(), 4, 4)});
@@ -192,8 +192,8 @@ void TestQuirks::quirk_Q06_smallImageAnchorApproximate()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.resize(800, 600);
     viewer.show();
     viewer.loadImages({Fixtures::quadrantPng(dir.path())});
@@ -213,8 +213,8 @@ void TestQuirks::quirk_Q07_fitUpscalesAndZoomIsDisplayedWidth()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.resize(800, 600);
     viewer.show();
     viewer.loadImages({Fixtures::quadrantPng(dir.path())});
@@ -242,8 +242,8 @@ void TestQuirks::quirk_Q08_deleteKeepsEntry()
     QVERIFY(bin.isValid());
     FakeTool gio(bin.path(), "gio");
     const QStringList files{Fixtures::quadrantPng(dir.path(), "a.png"), Fixtures::quadrantPng(dir.path(), "b.png")};
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages(files);
     viewer.show();
     QCoreApplication::processEvents();
@@ -275,8 +275,8 @@ void TestQuirks::quirk_Q09_failedLoadKeepsPreviousState()
     const QString broken = QDir(dir.path()).filePath("broken.heic");
     QVERIFY(QFile::copy(good, broken));
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({good});
     const QString oldTitle = viewer.windowTitle();
     const QSize oldSize = ViewerTestAccess::originalPixmap(viewer).size();
@@ -313,19 +313,11 @@ void TestQuirks::quirk_Q10_proxyCacheTrustsAnyExistingFile()
         QVERIFY(cache.open(QIODevice::WriteOnly));
         cache.write("garbage");
     }
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     ViewerTestAccess::loadImage(viewer, heic);
     QCOMPARE(magick.callCount(), 0);
     QCOMPARE(ViewerTestAccess::imageLabel(viewer)->text(), QStringLiteral("Failed to load image: cached.heic"));
-
-    // With no config object attached, conversion is skipped entirely.
-    const QString other = QDir(dir.path()).filePath("other.heic");
-    QVERIFY(QFile::copy(heic, other));
-    ImageViewer noConfig;
-    ViewerTestAccess::loadImage(noConfig, other);
-    QCOMPARE(magick.callCount(), 0);
-    QCOMPARE(ViewerTestAccess::imageLabel(noConfig)->text(), QStringLiteral("Failed to load image: other.heic"));
 }
 
 void TestQuirks::quirk_Q11_historyRewriteIncrementsAndLosesCorruptData()
@@ -344,8 +336,8 @@ void TestQuirks::quirk_Q11_historyRewriteIncrementsAndLosesCorruptData()
         QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
         file.write(QJsonDocument(history).toJson());
     }
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig({{"casualDirectories", dir.path()}}));
+    AppConfig config_viewer(makeConfig({{"casualDirectories", dir.path()}}));
+    ImageViewer viewer(config_viewer);
     viewer.loadImages(QStringList());
     QCOMPARE(readHistory().value(key).toInt(), 5);
 
@@ -355,8 +347,8 @@ void TestQuirks::quirk_Q11_historyRewriteIncrementsAndLosesCorruptData()
         QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
         file.write("not json");
     }
-    ImageViewer corruptViewer;
-    corruptViewer.setConfigPath(makeConfig({{"casualDirectories", dir.path()}}));
+    AppConfig config_corruptViewer(makeConfig({{"casualDirectories", dir.path()}}));
+    ImageViewer corruptViewer(config_corruptViewer);
     corruptViewer.loadImages(QStringList());
     QCOMPARE(ViewerTestAccess::statusText(corruptViewer), QStringLiteral("Error: Log file corrupted on read."));
     QCOMPARE(readHistory().size(), 1);
@@ -371,8 +363,8 @@ void TestQuirks::quirk_Q12_casualOrderingPathAndDuplicates()
     QVERIFY(QDir(dir.path()).mkdir("sub"));
     Fixtures::quadrantPng(QDir(dir.path()).filePath("sub"), "nested.png");
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig({{"casualDirectories", dir.path() + ";" + dir.path()}}));
+    AppConfig config_viewer(makeConfig({{"casualDirectories", dir.path() + ";" + dir.path()}}));
+    ImageViewer viewer(config_viewer);
     viewer.loadImages(QStringList());
     // Duplicate directories -> duplicate entries; non-recursive.
     QCOMPARE(ViewerTestAccess::images(viewer).size(), 4);
@@ -381,8 +373,8 @@ void TestQuirks::quirk_Q12_casualOrderingPathAndDuplicates()
     QTemporaryDir appData;
     QVERIFY(appData.isValid());
     ScopedEnv env("APPDATA", appData.path());
-    ImageViewer appDataViewer;
-    appDataViewer.setConfigPath(makeConfig({{"casualDirectories", dir.path()}}));
+    AppConfig config_appDataViewer(makeConfig({{"casualDirectories", dir.path()}}));
+    ImageViewer appDataViewer(config_appDataViewer);
     appDataViewer.loadImages(QStringList());
     QCOMPARE(ViewerTestAccess::casualJsonPath(appDataViewer),
              QDir(appData.path()).filePath("imager/casual_browsing_mode_images.json"));
@@ -393,8 +385,8 @@ void TestQuirks::quirk_Q13_downloadNamingAndOverwrite()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString multiDot = Fixtures::quadrantPng(dir.path(), "my.photo.png");
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({multiDot});
 
     ViewerTestAccess::download(viewer, false);
@@ -429,8 +421,8 @@ void TestQuirks::quirk_Q14_copyUsesOriginalFileNotProxy()
     TestPath path(bin.path());
 
     const QString source = Fixtures::quadrantPng(dir.path(), "source.heic");
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({source});
     QCOMPARE(ViewerTestAccess::originalPixmap(viewer).size(), QSize(4, 4)); // displayed via proxy
 
@@ -451,8 +443,8 @@ void TestQuirks::quirk_Q15_statusIsNeverClearedByNavigation()
     QVERIFY(bin.isValid());
     FakeTool gio(bin.path(), "gio");
     const QStringList files{Fixtures::quadrantPng(dir.path(), "a.png"), Fixtures::quadrantPng(dir.path(), "b.png")};
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages(files);
     viewer.show();
     QCoreApplication::processEvents();
@@ -475,9 +467,8 @@ void TestQuirks::quirk_Q16_commaValueAndDeleteCommandNotSplit()
         QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
         file.write("k=a,b\n");
     }
-    ImageViewer viewer;
-    viewer.setConfigPath(path);
-    QCOMPARE(viewer.configValue("k", "def"), QStringLiteral("def"));
+    AppConfig config(path);
+    QCOMPARE(config.value("k", "def"), QStringLiteral("def"));
 
     QTemporaryDir bin;
     QVERIFY(bin.isValid());
@@ -495,8 +486,8 @@ void TestQuirks::quirk_Q17_geometryPersistence()
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         const QString path = QDir(dir.path()).filePath("config.ini");
-        ImageViewer viewer;
-        viewer.setConfigPath(path);
+        AppConfig config_viewer(path);
+        ImageViewer viewer(config_viewer);
         viewer.showFullScreen();
         QCoreApplication::processEvents();
         QVERIFY(viewer.isFullScreen());
@@ -510,8 +501,8 @@ void TestQuirks::quirk_Q17_geometryPersistence()
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         const QString path = QDir(dir.path()).filePath("config.ini");
-        ImageViewer viewer;
-        viewer.setConfigPath(path);
+        AppConfig config_viewer(path);
+        ImageViewer viewer(config_viewer);
         viewer.showMaximized();
         QCoreApplication::processEvents();
         QVERIFY(viewer.isMaximized());
@@ -553,8 +544,8 @@ void TestQuirks::quirk_Q19_f11UnboundAndNoReloadButton()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.resize(400, 300);
     viewer.show();
     viewer.loadImages({Fixtures::quadrantPng(dir.path())});
@@ -577,8 +568,8 @@ void TestQuirks::quirk_Q20_supportedSuffixMayNotDecode()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString file = Fixtures::textAsImage(dir.path(), "fake.psd");
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({file});
     QCOMPARE(ViewerTestAccess::imageLabel(viewer)->text(), QStringLiteral("Failed to load image: fake.psd"));
 

@@ -8,16 +8,6 @@
 
 #include <algorithm>
 
-QString resolveConfigPath()
-{
-    // An explicitly set variable wins, even when it is set to an empty
-    // value (the empty path is then used as-is).
-    if (qEnvironmentVariableIsSet("WaffleImager_config")) {
-        return qEnvironmentVariable("WaffleImager_config");
-    }
-    return QCoreApplication::applicationDirPath() + "/config.ini";
-}
-
 QStringList resolveStartupImages(const QStringList &args)
 {
     if (args.size() == 1) { // single argument - could be a file or a directory

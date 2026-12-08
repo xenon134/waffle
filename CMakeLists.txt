@@ -33,6 +33,7 @@ endif()
 # The application logic lives in waffle_core so that the test executables can
 # link it; the waffle executable keeps only main().
 add_library(waffle_core STATIC
+    appconfig.cpp appconfig.h
     platform.cpp platform.h
     imageviewer.cpp imageviewer.h
     imagelist.cpp imagelist.h

@@ -9,11 +9,6 @@ struct StartupGeometry {
     QRect rect;
 };
 
-// Resolves the config file path: an explicit WaffleImager_config environment
-// variable wins (even when it is set to an empty value), otherwise
-// <application dir>/config.ini.
-QString resolveConfigPath();
-
 // Turns command-line arguments (excluding argv[0]) into the list of images to
 // open. An empty result means "no images", which the caller treats as casual
 // browsing mode.

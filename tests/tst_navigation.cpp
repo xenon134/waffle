@@ -80,8 +80,8 @@ void TestNavigation::nextAndPreviousWrap()
     const QStringList files{Fixtures::quadrantPng(dir.path(), "a.png"), Fixtures::quadrantPng(dir.path(), "b.png"),
                             Fixtures::quadrantPng(dir.path(), "c.png")};
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages(files);
     QCOMPARE(ViewerTestAccess::currentIndex(viewer), 0);
 
@@ -95,16 +95,16 @@ void TestNavigation::nextAndPreviousWrap()
 
 void TestNavigation::noOpWithZeroOrOneImage()
 {
-    ImageViewer empty;
-    empty.setConfigPath(makeConfig());
+    AppConfig config_empty(makeConfig());
+    ImageViewer empty(config_empty);
     empty.nextImage();
     empty.previousImage();
     QCOMPARE(ViewerTestAccess::currentIndex(empty), 0);
 
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer single;
-    single.setConfigPath(makeConfig());
+    AppConfig config_single(makeConfig());
+    ImageViewer single(config_single);
     single.loadImages({Fixtures::quadrantPng(dir.path())});
     single.nextImage();
     single.previousImage();
@@ -117,8 +117,8 @@ void TestNavigation::indexLabel()
     QVERIFY(dir.isValid());
     const QStringList files{Fixtures::quadrantPng(dir.path(), "a.png"), Fixtures::quadrantPng(dir.path(), "b.png"),
                             Fixtures::quadrantPng(dir.path(), "c.png")};
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages(files);
     viewer.nextImage();
     QVERIFY2(ViewerTestAccess::leftText(viewer).startsWith("2/3   "), qPrintable(ViewerTestAccess::leftText(viewer)));
@@ -130,8 +130,8 @@ void TestNavigation::navigationResetsZoomToFit()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({Fixtures::quadrantPng(dir.path(), "a.png"), Fixtures::quadrantPng(dir.path(), "b.png")});
 
     ViewerTestAccess::zoomOffset(viewer, 1, QPoint(5, 5));
@@ -148,8 +148,8 @@ void TestNavigation::brokenEntryDoesNotBlock()
     const QString broken = Fixtures::textAsImage(dir.path(), "b.jpg");
     const QString good2 = Fixtures::quadrantPng(dir.path(), "c.png");
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({good1, broken, good2});
 
     viewer.nextImage(); // broken
@@ -165,8 +165,8 @@ void TestNavigation::keyAutoRepeatNavigates()
     QVERIFY(dir.isValid());
     const QStringList files{Fixtures::quadrantPng(dir.path(), "a.png"), Fixtures::quadrantPng(dir.path(), "b.png"),
                             Fixtures::quadrantPng(dir.path(), "c.png")};
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages(files);
 
     for (int repeat = 0; repeat < 2; ++repeat) {
@@ -203,8 +203,8 @@ void TestNavigation::keyTableOnEmptyViewer()
     QVERIFY(bin.isValid());
     TestPath path(bin.path());
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.show();
     QCoreApplication::processEvents();
 
@@ -218,8 +218,8 @@ void TestNavigation::ctrlCStillCopies()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString file = Fixtures::quadrantPng(dir.path());
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({file});
 
     QApplication::clipboard()->clear();
@@ -230,8 +230,8 @@ void TestNavigation::ctrlCStillCopies()
 
 void TestNavigation::unknownKeyIsNotAccepted()
 {
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     QKeyEvent event(QEvent::KeyPress, Qt::Key_A, Qt::NoModifier);
     QApplication::sendEvent(&viewer, &event);
     QVERIFY(!event.isAccepted());
@@ -239,8 +239,8 @@ void TestNavigation::unknownKeyIsNotAccepted()
 
 void TestNavigation::toolbarInventory()
 {
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
 
     const QStringList expected{QString::fromUtf8("\u2190"), QString::fromUtf8("\u26f6"), "1:1",
                                QString::fromUtf8("\u2398"), QString::fromUtf8("\u270e"), "X",
@@ -263,8 +263,8 @@ void TestNavigation::toolbarButtonsTriggerActions()
     TestPath path(bin.path());
 
     const QStringList files{Fixtures::quadrantPng(dir.path(), "a.png"), Fixtures::quadrantPng(dir.path(), "b.png")};
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages(files);
     viewer.show();
     QCoreApplication::processEvents();
@@ -292,8 +292,8 @@ void TestNavigation::toolbarButtonsTriggerActions()
 
 void TestNavigation::contextMenuInventory()
 {
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({Fixtures::quadrantPng(waffleTestEnvironment().tempPath())});
     viewer.show();
     QCoreApplication::processEvents();
@@ -309,8 +309,8 @@ void TestNavigation::contextMenuInventory()
 
 void TestNavigation::contextMenuReload()
 {
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({Fixtures::quadrantPng(waffleTestEnvironment().tempPath())});
     viewer.show();
     QCoreApplication::processEvents();
@@ -329,8 +329,8 @@ void TestNavigation::contextMenuOpenFileLocation()
     FakeTool dbus(bin.path(), "dbus-send");
     TestPath path(bin.path());
 
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({Fixtures::quadrantPng(waffleTestEnvironment().tempPath())});
     viewer.show();
     QCoreApplication::processEvents();
@@ -344,8 +344,8 @@ void TestNavigation::contextMenuOpenFileLocation()
 
 void TestNavigation::contextMenuEscapeDoesNothing()
 {
-    ImageViewer viewer;
-    viewer.setConfigPath(makeConfig());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
     viewer.loadImages({Fixtures::quadrantPng(waffleTestEnvironment().tempPath())});
     viewer.show();
     QCoreApplication::processEvents();
