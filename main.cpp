@@ -33,7 +33,12 @@ int main(int argc, char *argv[])
     for (int i = 1; i < argc; ++i) {
         args << QString::fromLocal8Bit(argv[i]);
     }
-    viewer.loadImages(resolveStartupImages(args));
+    const QStringList startupImages = resolveStartupImages(args);
+    if (startupImages.isEmpty()) {
+        viewer.startCasualBrowsing();
+    } else {
+        viewer.showImages(startupImages);
+    }
 
     return app.exec();
 }

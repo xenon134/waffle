@@ -104,7 +104,7 @@ void TestQuirks::quirk_Q01_emptyListMeansCasualMode()
 
     AppConfig config_viewer(makeConfig({{"casualDirectories", dir.path()}}));
     ImageViewer viewer(config_viewer);
-    viewer.loadImages(QStringList()); // "no images" == casual browsing
+    viewer.startCasualBrowsing(); // "no images" == casual browsing
 
     QVERIFY(ViewerTestAccess::isCasualMode(viewer));
     QCOMPARE(ViewerTestAccess::images(viewer).size(), 1); // scanned casualDirectories
@@ -141,7 +141,7 @@ void TestQuirks::quirk_Q04_plusZoomsOutMinusZoomsInTopLeftAnchor()
     ImageViewer viewer(config_viewer);
     viewer.resize(800, 600);
     viewer.show();
-    viewer.loadImages({Fixtures::solidPng(dir.path(), 1000, 800)});
+    viewer.showImages({Fixtures::solidPng(dir.path(), 1000, 800)});
     QCoreApplication::processEvents();
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
 
@@ -166,7 +166,7 @@ void TestQuirks::quirk_Q05_wheelStepSignOnlyNoMaximum()
     ImageViewer viewer(config_viewer);
     viewer.resize(800, 600);
     viewer.show();
-    viewer.loadImages({Fixtures::solidPng(dir.path(), 4, 4)});
+    viewer.showImages({Fixtures::solidPng(dir.path(), 4, 4)});
     QCoreApplication::processEvents();
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
     QWidget *viewport = ViewerTestAccess::scrollArea(viewer)->viewport();
@@ -196,7 +196,7 @@ void TestQuirks::quirk_Q06_smallImageAnchorApproximate()
     ImageViewer viewer(config_viewer);
     viewer.resize(800, 600);
     viewer.show();
-    viewer.loadImages({Fixtures::quadrantPng(dir.path())});
+    viewer.showImages({Fixtures::quadrantPng(dir.path())});
     QCoreApplication::processEvents();
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
 
@@ -217,7 +217,7 @@ void TestQuirks::quirk_Q07_fitUpscalesAndZoomIsDisplayedWidth()
     ImageViewer viewer(config_viewer);
     viewer.resize(800, 600);
     viewer.show();
-    viewer.loadImages({Fixtures::quadrantPng(dir.path())});
+    viewer.showImages({Fixtures::quadrantPng(dir.path())});
     QCoreApplication::processEvents();
 
     const int displayedWidth = ViewerTestAccess::imageLabel(viewer)->pixmap().width();
@@ -244,7 +244,7 @@ void TestQuirks::quirk_Q08_deleteKeepsEntry()
     const QStringList files{Fixtures::quadrantPng(dir.path(), "a.png"), Fixtures::quadrantPng(dir.path(), "b.png")};
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages(files);
+    viewer.showImages(files);
     viewer.show();
     QCoreApplication::processEvents();
 
@@ -277,7 +277,7 @@ void TestQuirks::quirk_Q09_failedLoadKeepsPreviousState()
 
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({good});
+    viewer.showImages({good});
     const QString oldTitle = viewer.windowTitle();
     const QSize oldSize = ViewerTestAccess::originalPixmap(viewer).size();
     const QString oldLeft = ViewerTestAccess::leftText(viewer);
@@ -338,7 +338,7 @@ void TestQuirks::quirk_Q11_historyRewriteIncrementsAndLosesCorruptData()
     }
     AppConfig config_viewer(makeConfig({{"casualDirectories", dir.path()}}));
     ImageViewer viewer(config_viewer);
-    viewer.loadImages(QStringList());
+    viewer.startCasualBrowsing();
     QCOMPARE(readHistory().value(key).toInt(), 5);
 
     // A corrupt file is overwritten with only the current entry.
@@ -349,7 +349,7 @@ void TestQuirks::quirk_Q11_historyRewriteIncrementsAndLosesCorruptData()
     }
     AppConfig config_corruptViewer(makeConfig({{"casualDirectories", dir.path()}}));
     ImageViewer corruptViewer(config_corruptViewer);
-    corruptViewer.loadImages(QStringList());
+    corruptViewer.startCasualBrowsing();
     QCOMPARE(ViewerTestAccess::statusText(corruptViewer), QStringLiteral("Error: Log file corrupted on read."));
     QCOMPARE(readHistory().size(), 1);
 }
@@ -365,7 +365,7 @@ void TestQuirks::quirk_Q12_casualOrderingPathAndDuplicates()
 
     AppConfig config_viewer(makeConfig({{"casualDirectories", dir.path() + ";" + dir.path()}}));
     ImageViewer viewer(config_viewer);
-    viewer.loadImages(QStringList());
+    viewer.startCasualBrowsing();
     // Duplicate directories -> duplicate entries; non-recursive.
     QCOMPARE(ViewerTestAccess::images(viewer).size(), 4);
 
@@ -375,7 +375,7 @@ void TestQuirks::quirk_Q12_casualOrderingPathAndDuplicates()
     ScopedEnv env("APPDATA", appData.path());
     AppConfig config_appDataViewer(makeConfig({{"casualDirectories", dir.path()}}));
     ImageViewer appDataViewer(config_appDataViewer);
-    appDataViewer.loadImages(QStringList());
+    appDataViewer.startCasualBrowsing();
     QCOMPARE(ViewerTestAccess::casualJsonPath(appDataViewer),
              QDir(appData.path()).filePath("imager/casual_browsing_mode_images.json"));
 }
@@ -387,7 +387,7 @@ void TestQuirks::quirk_Q13_downloadNamingAndOverwrite()
     const QString multiDot = Fixtures::quadrantPng(dir.path(), "my.photo.png");
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({multiDot});
+    viewer.showImages({multiDot});
 
     ViewerTestAccess::download(viewer, false);
     ViewerTestAccess::download(viewer, false);
@@ -423,7 +423,7 @@ void TestQuirks::quirk_Q14_copyUsesOriginalFileNotProxy()
     const QString source = Fixtures::quadrantPng(dir.path(), "source.heic");
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({source});
+    viewer.showImages({source});
     QCOMPARE(ViewerTestAccess::originalPixmap(viewer).size(), QSize(4, 4)); // displayed via proxy
 
     QApplication::clipboard()->clear();
@@ -445,7 +445,7 @@ void TestQuirks::quirk_Q15_statusIsNeverClearedByNavigation()
     const QStringList files{Fixtures::quadrantPng(dir.path(), "a.png"), Fixtures::quadrantPng(dir.path(), "b.png")};
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages(files);
+    viewer.showImages(files);
     viewer.show();
     QCoreApplication::processEvents();
 
@@ -548,7 +548,7 @@ void TestQuirks::quirk_Q19_f11UnboundAndNoReloadButton()
     ImageViewer viewer(config_viewer);
     viewer.resize(400, 300);
     viewer.show();
-    viewer.loadImages({Fixtures::quadrantPng(dir.path())});
+    viewer.showImages({Fixtures::quadrantPng(dir.path())});
     QCoreApplication::processEvents();
 
     QTest::keyClick(&viewer, Qt::Key_F11);
@@ -570,7 +570,7 @@ void TestQuirks::quirk_Q20_supportedSuffixMayNotDecode()
     const QString file = Fixtures::textAsImage(dir.path(), "fake.psd");
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({file});
+    viewer.showImages({file});
     QCOMPARE(ViewerTestAccess::imageLabel(viewer)->text(), QStringLiteral("Failed to load image: fake.psd"));
 
 #ifdef Q_OS_WIN

@@ -48,6 +48,10 @@ QString desktopDirectory();
 // arguments), in scan order. Overridable with the "casualDirectories" key.
 QStringList defaultCasualDirectories();
 
+// Path of the casual-browsing view-count history. A non-empty APPDATA wins
+// (on every platform), otherwise the application data location is used.
+QString casualHistoryPath();
+
 // True when `suffix` (without the leading dot) is an extension we can display.
 bool isSupportedImageSuffix(const QString &suffix);
 

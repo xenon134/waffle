@@ -139,7 +139,7 @@ void TestLoading::nativePngLoad()
 
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({png, other});
+    viewer.showImages({png, other});
 
     QCOMPARE(windowTitleOf(viewer), QStringLiteral("quad.png - Waffle"));
     QCOMPARE(ViewerTestAccess::zoomState(viewer), ImageViewer::ZoomState::Fit);
@@ -154,7 +154,7 @@ void TestLoading::nativeJpegLoad()
 
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({jpeg});
+    viewer.showImages({jpeg});
 
     QCOMPARE(windowTitleOf(viewer), QStringLiteral("solid.jpg - Waffle"));
     QCOMPARE(ViewerTestAccess::originalPixmap(viewer).size(), QSize(16, 9));
@@ -170,7 +170,7 @@ void TestLoading::infoLabelFormat()
 
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({png, other});
+    viewer.showImages({png, other});
     viewer.resize(1043, 600);
     viewer.show();
     QCoreApplication::processEvents();
@@ -213,7 +213,7 @@ void TestLoading::failureMatrix()
 
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({path});
+    viewer.showImages({path});
 
     QCOMPARE(imageLabelText(viewer),
              QStringLiteral("Failed to load image: ") + QFileInfo(path).fileName());
@@ -238,7 +238,7 @@ void TestLoading::proxyFailureKeepsPreviousState()
 
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({good});
+    viewer.showImages({good});
     const QString oldTitle = windowTitleOf(viewer);
     const QSize oldSize = ViewerTestAccess::originalPixmap(viewer).size();
     const QString oldLeft = ViewerTestAccess::leftText(viewer);
@@ -263,7 +263,7 @@ void TestLoading::decodeFailureKeepsLeftLabel()
 
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({good});
+    viewer.showImages({good});
     const QString oldLeft = ViewerTestAccess::leftText(viewer);
     QVERIFY(!oldLeft.isEmpty());
 
@@ -285,7 +285,7 @@ void TestLoading::alphaCompositedOnWhite()
 
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({alpha});
+    viewer.showImages({alpha});
     ViewerTestAccess::setZoomState(viewer, ImageViewer::ZoomState::One);
 
     const QImage shown = labelImage(viewer);
@@ -307,7 +307,7 @@ void TestLoading::alphaInFitAndCustom()
 
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({alpha});
+    viewer.showImages({alpha});
     viewer.resize(400, 300);
     viewer.show();
     QCoreApplication::processEvents();
@@ -326,7 +326,7 @@ void TestLoading::alphaInFitAndCustom()
     }
 
     // An opaque JPEG is shown unchanged (no compositing needed).
-    viewer.loadImages({jpeg});
+    viewer.showImages({jpeg});
     QCOMPARE(labelImage(viewer).pixelColor(0, 0).alpha(), 255);
 }
 
@@ -339,7 +339,7 @@ void TestLoading::reloadAfterSizeChange()
     const QString file = Fixtures::quadrantPng(dir.path());
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({file});
+    viewer.showImages({file});
     QVERIFY(ViewerTestAccess::leftText(viewer).contains("8 x 8"));
 
     Fixtures::solidPng(dir.path(), 16, 16, Qt::red, QStringLiteral("quad.png"));
@@ -355,7 +355,7 @@ void TestLoading::reloadSameSizeNewPixels()
     const QString file = Fixtures::solidPng(dir.path(), 8, 8, Qt::red, QStringLiteral("same.png"));
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({file});
+    viewer.showImages({file});
     QCOMPARE(ViewerTestAccess::originalPixmap(viewer).toImage().pixelColor(0, 0), QColor(Qt::red));
 
     // Same size, different pixels, bumped mtime: must not come from a stale cache.
@@ -602,7 +602,7 @@ void TestLoading::realFiles()
             QSKIP("no ImageMagick on this machine");
         AppConfig config_viewer(makeConfig());
         ImageViewer viewer(config_viewer);
-        viewer.loadImages({path});
+        viewer.showImages({path});
         QVERIFY2(!ViewerTestAccess::originalPixmap(viewer).isNull(),
                  qPrintable(ViewerTestAccess::statusText(viewer)));
         return;
@@ -613,7 +613,7 @@ void TestLoading::realFiles()
 
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({path});
+    viewer.showImages({path});
     QVERIFY2(!ViewerTestAccess::originalPixmap(viewer).isNull(),
              qPrintable(ViewerTestAccess::statusText(viewer)));
 }

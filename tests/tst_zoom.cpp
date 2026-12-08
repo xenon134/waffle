@@ -36,7 +36,7 @@ void showViewer(ImageViewer &viewer, const QString &file, const QSize &size = QS
 {
     viewer.resize(size);
     viewer.show();
-    viewer.loadImages({file});
+    viewer.showImages({file});
     QCoreApplication::processEvents();
 }
 
@@ -156,7 +156,7 @@ void TestZoom::transformThreshold()
     exactImage.fill(Qt::red);
     exactImage.setPixelColor(0, 0, Qt::green); // a sharp edge that Smooth would blend
     QVERIFY(exactImage.save(exact));
-    viewer.loadImages({exact});
+    viewer.showImages({exact});
     QCOMPARE(shownImage(viewer),
              ViewerTestAccess::originalPixmap(viewer)
                  .scaled(viewport, Qt::KeepAspectRatio, Qt::SmoothTransformation)
@@ -168,7 +168,7 @@ void TestZoom::transformThreshold()
     aboveImage.fill(Qt::red);
     aboveImage.setPixelColor(0, 0, Qt::green);
     QVERIFY(aboveImage.save(above));
-    viewer.loadImages({above});
+    viewer.showImages({above});
     const QImage fastReference =
         ViewerTestAccess::originalPixmap(viewer).scaled(viewport, Qt::KeepAspectRatio, Qt::FastTransformation).toImage();
     const QImage smoothReference =
@@ -441,7 +441,7 @@ void TestZoom::firstShowRefits()
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
     viewer.resize(400, 300);
-    viewer.loadImages({Fixtures::quadrantPng(dir.path())}); // loaded before the first show
+    viewer.showImages({Fixtures::quadrantPng(dir.path())}); // loaded before the first show
     viewer.show();
 
     const QSize viewport = viewportSize(viewer);

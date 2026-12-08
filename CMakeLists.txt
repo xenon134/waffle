@@ -34,6 +34,7 @@ endif()
 # link it; the waffle executable keeps only main().
 add_library(waffle_core STATIC
     appconfig.cpp appconfig.h
+    casualhistory.cpp casualhistory.h
     platform.cpp platform.h
     imageviewer.cpp imageviewer.h
     imagelist.cpp imagelist.h

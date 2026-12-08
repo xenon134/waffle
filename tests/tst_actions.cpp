@@ -88,7 +88,7 @@ void TestActions::copyImageClipboardContents()
 
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({file});
+    viewer.showImages({file});
     QApplication::clipboard()->clear();
 
     ViewerTestAccess::copyImage(viewer);
@@ -125,7 +125,7 @@ void TestActions::copyImageProxyHasNoImageData()
 
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({heic});
+    viewer.showImages({heic});
     QVERIFY(!ViewerTestAccess::originalPixmap(viewer).isNull()); // proxy loaded it
     QApplication::clipboard()->clear();
 
@@ -153,7 +153,7 @@ void TestActions::copyImageRepeated()
     const QString file = Fixtures::quadrantPng(dir.path());
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({file});
+    viewer.showImages({file});
 
     ViewerTestAccess::copyImage(viewer);
     const QList<QUrl> first = QApplication::clipboard()->mimeData()->urls();
@@ -170,7 +170,7 @@ void TestActions::downloadToDesktopSequence()
     const QString source = Fixtures::quadrantPng(dir.path(), "a.png");
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({source});
+    viewer.showImages({source});
 
     ViewerTestAccess::download(viewer, false);
     QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("Downloaded to a.png"));
@@ -196,7 +196,7 @@ void TestActions::downloadMultiDotAndSuffixlessNames()
     const QString multiDot = Fixtures::quadrantPng(dir.path(), "my.photo.png");
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({multiDot});
+    viewer.showImages({multiDot});
 
     ViewerTestAccess::download(viewer, false); // my.photo.png
     ViewerTestAccess::download(viewer, false); // Q13: baseName() up to the first dot
@@ -212,7 +212,7 @@ void TestActions::downloadMultiDotAndSuffixlessNames()
     }
     AppConfig config_viewer2(makeConfig());
     ImageViewer viewer2(config_viewer2);
-    viewer2.loadImages({noSuffix});
+    viewer2.showImages({noSuffix});
     ViewerTestAccess::download(viewer2, false); // name
     ViewerTestAccess::download(viewer2, false); // name_1.
     QCOMPARE(ViewerTestAccess::statusText(viewer2), QStringLiteral("Downloaded to name_1."));
@@ -229,7 +229,7 @@ void TestActions::downloadUpperCaseSuffixKept()
     const QString source = Fixtures::quadrantPng(dir.path(), "A.PNG");
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({source});
+    viewer.showImages({source});
     ViewerTestAccess::download(viewer, false);
     ViewerTestAccess::download(viewer, false);
     QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("Downloaded to A_1.PNG"));
@@ -245,7 +245,7 @@ void TestActions::downloadMissingSourceFails()
 
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({missing});
+    viewer.showImages({missing});
     ViewerTestAccess::download(viewer, false);
     QCOMPARE(ViewerTestAccess::statusText(viewer), QStringLiteral("Download failed!"));
 }
@@ -257,7 +257,7 @@ void TestActions::downloadUnwritableDesktopFails()
     const QString source = Fixtures::quadrantPng(dir.path());
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({source});
+    viewer.showImages({source});
 
     QVERIFY(QFile::setPermissions(desktopPath(), QFileDevice::ReadOwner | QFileDevice::ExeOwner));
     ViewerTestAccess::download(viewer, false);
@@ -273,7 +273,7 @@ void TestActions::downloadDesktopMissingFallsBackToHome()
     const QString source = Fixtures::quadrantPng(dir.path(), "home.png");
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({source});
+    viewer.showImages({source});
 
     QVERIFY(QDir(desktopPath()).removeRecursively());
     ViewerTestAccess::download(viewer, false);
@@ -292,7 +292,7 @@ void TestActions::saveAsWritesChosenPath()
     const QString target = QDir(dir.path()).filePath("chosen-target.png");
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({source});
+    viewer.showImages({source});
 
     UiDriver::autoAcceptSaveDialog(target);
     QTest::keyClick(&viewer, Qt::Key_S, Qt::ControlModifier);
@@ -308,7 +308,7 @@ void TestActions::saveAsCancelLeavesStatus()
     const QString source = Fixtures::quadrantPng(dir.path());
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({source});
+    viewer.showImages({source});
     const QString before = ViewerTestAccess::statusText(viewer);
 
     UiDriver::autoDismissModal(QStringLiteral("!escape"));
@@ -329,7 +329,7 @@ void TestActions::saveAsOverwriteFails()
     }
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({source});
+    viewer.showImages({source});
 
     // Q13: QFile::copy does not overwrite, even after the dialog's confirmation.
     UiDriver::autoAcceptSaveDialog(target);
@@ -344,7 +344,7 @@ void TestActions::saveAsSourceEqualsDestination()
     const QString source = Fixtures::quadrantPng(dir.path());
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({source});
+    viewer.showImages({source});
 
     UiDriver::autoAcceptSaveDialog(source);
     QTest::keyClick(&viewer, Qt::Key_S, Qt::ControlModifier);
@@ -363,7 +363,7 @@ void TestActions::editImageSuccessAndFailure()
     const QString file = Fixtures::quadrantPng(dir.path());
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({file});
+    viewer.showImages({file});
 
     {
         TestPath path(bin.path());
@@ -389,7 +389,7 @@ void TestActions::openFileLocationSilentOnSuccess()
     const QString file = Fixtures::quadrantPng(dir.path());
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({file});
+    viewer.showImages({file});
 
     TestPath path(bin.path());
     ViewerTestAccess::openFileLocation(viewer);
@@ -406,7 +406,7 @@ void TestActions::openFileLocationFailure()
     const QString file = Fixtures::quadrantPng(dir.path());
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({file});
+    viewer.showImages({file});
 
     TestPath path(emptyBin.path());
     ViewerTestAccess::openFileLocation(viewer);
@@ -425,7 +425,7 @@ void TestActions::deleteSuccessKeepsList()
     const QStringList files{Fixtures::quadrantPng(dir.path(), "a.png"), Fixtures::quadrantPng(dir.path(), "b.png")};
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages(files);
+    viewer.showImages(files);
 
     TestPath path(bin.path());
     ViewerTestAccess::deleteImage(viewer);
@@ -447,7 +447,7 @@ void TestActions::deleteCommandError()
     const QString file = Fixtures::quadrantPng(dir.path());
     AppConfig config_viewer(makeConfig({{"deleteCommand", "fakedel"}}));
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({file});
+    viewer.showImages({file});
 
     TestPath path(bin.path());
     ViewerTestAccess::deleteImage(viewer);
@@ -463,7 +463,7 @@ void TestActions::deleteTrashUnavailableCancel()
     const QString file = Fixtures::quadrantPng(dir.path());
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({file});
+    viewer.showImages({file});
 
     TestPath path(emptyBin.path());
     UiDriver::autoDismissModal(QStringLiteral("Cancel"));
@@ -481,7 +481,7 @@ void TestActions::deleteTrashUnavailableEscape()
     const QString file = Fixtures::quadrantPng(dir.path());
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({file});
+    viewer.showImages({file});
 
     TestPath path(emptyBin.path());
     UiDriver::autoDismissModal(QStringLiteral("!escape"));
@@ -499,7 +499,7 @@ void TestActions::deleteTrashUnavailableReturnIsCancel()
     const QString file = Fixtures::quadrantPng(dir.path());
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({file});
+    viewer.showImages({file});
 
     TestPath path(emptyBin.path());
     UiDriver::autoDismissModal(); // Return activates the default button (Cancel)
@@ -517,7 +517,7 @@ void TestActions::deleteTrashUnavailableYes()
     const QString file = Fixtures::quadrantPng(dir.path());
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({file});
+    viewer.showImages({file});
 
     TestPath path(emptyBin.path());
     UiDriver::autoDismissModal(QStringLiteral("Yes"));
@@ -535,7 +535,7 @@ void TestActions::deleteYesInReadOnlyDirectory()
     const QString file = Fixtures::quadrantPng(dir.path());
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({file});
+    viewer.showImages({file});
 
     TestPath path(emptyBin.path());
     QVERIFY(QFile::setPermissions(dir.path(), QFileDevice::ReadOwner | QFileDevice::ExeOwner));
@@ -557,7 +557,7 @@ void TestActions::deleteKeyAndButtonBothRoute()
     const QString file = Fixtures::quadrantPng(dir.path());
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({file});
+    viewer.showImages({file});
     viewer.show();
     QCoreApplication::processEvents();
 
@@ -588,7 +588,7 @@ void TestActions::reloadShowsReloadedEvenIfLoadFails()
     const QString file = Fixtures::quadrantPng(dir.path());
     AppConfig config_viewer(makeConfig());
     ImageViewer viewer(config_viewer);
-    viewer.loadImages({file});
+    viewer.showImages({file});
 
     // Break the file on disk, then reload.
     QFile broken(file);
@@ -621,7 +621,6 @@ void TestActions::statusStringsExistInBinary()
         QStringLiteral("Failed to convert %1 (check that ImageMagick is installed, or set magickPath in config.ini)"),
         QStringLiteral("Failed to load image: "),
         QStringLiteral("No casual images found."),
-        QStringLiteral("No images provided."),
         QStringLiteral("Error: Cannot open log file for reading."),
         QStringLiteral("Error: Log file is corrupted (%1)."),
         QStringLiteral("Error: Log file corrupted on read."),

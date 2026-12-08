@@ -97,6 +97,15 @@ bool isSupportedImageSuffix(const QString &suffix)
     return supported.contains(suffix.toLower());
 }
 
+QString casualHistoryPath()
+{
+    const QString appData = qEnvironmentVariable("APPDATA");
+    const QString base = appData.isEmpty()
+        ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        : appData;
+    return QDir(base).filePath(QStringLiteral("imager/casual_browsing_mode_images.json"));
+}
+
 QString desktopDirectory()
 {
     QString dir = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);

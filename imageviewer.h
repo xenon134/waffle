@@ -72,7 +72,8 @@ public:
 
     explicit ImageViewer(AppConfig &config);
 
-    void loadImages(const QStringList &fileNames);
+    void showImages(const QStringList &fileNames);
+    void startCasualBrowsing();
 
     void loadImage(const QString &fileName);
 

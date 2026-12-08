@@ -1,3 +1,4 @@
+#include "casualhistory.h"
 #include "imageviewer.h"
 
 #include "support/fixtures.h"
@@ -69,7 +70,7 @@ QStringList makeImages(const QString &dir, int count)
 // Loads casual mode into a fresh viewer.
 void startCasual(ImageViewer &viewer)
 {
-    viewer.loadImages(QStringList());
+    viewer.startCasualBrowsing();
 }
 
 } // namespace
@@ -84,6 +85,7 @@ private slots:
     // ordering
     void orderingWithoutHistoryIsShuffled();
     void orderingUsesAscendingBins();
+    void seededOrderForBrowsing();
     void statsStringFormatAndOrder();
     void noCasualImagesFound();
     void duplicateDirectoriesProduceDuplicates();
@@ -181,6 +183,44 @@ void TestCasual::orderingUsesAscendingBins()
     QStringList expectedMiddle{files[0], files[3]};
     expectedMiddle.sort();
     QCOMPARE(middle, expectedMiddle);
+}
+
+void TestCasual::seededOrderForBrowsing()
+{
+    const QStringList files{"a", "b", "c", "d"};
+    QMap<QString, int> counts;
+    counts["a"] = 2;
+    counts["b"] = 0;
+    counts["c"] = 2;
+    counts["d"] = 1;
+
+    std::mt19937 rng(42);
+    const BrowsingOrder first = orderForBrowsing(files, counts, rng);
+    QCOMPARE(first.stats, QStringLiteral("0x1 1x1 2x2"));
+    QCOMPARE(first.files.size(), 4);
+    QCOMPARE(first.files[0], QStringLiteral("b")); // ascending bins
+    QCOMPARE(first.files[1], QStringLiteral("d"));
+    QStringList high{first.files[2], first.files[3]};
+    high.sort();
+    QCOMPARE(high, QStringList({"a", "c"}));
+
+    // The same seed reproduces the exact output.
+    std::mt19937 sameSeed(42);
+    QCOMPARE(orderForBrowsing(files, counts, sameSeed).files, first.files);
+
+#ifdef __GLIBCXX__
+    // Pin libstdc++'s exact shuffle result; other standard libraries lay out
+    // std::shuffle differently.
+    QCOMPARE(first.files, QStringList({"b", "d", "c", "a"}));
+#endif
+
+    // Files without a history entry are in bin 0.
+    std::mt19937 none(7);
+    const BrowsingOrder allZero = orderForBrowsing(files, QMap<QString, int>(), none);
+    QCOMPARE(allZero.stats, QStringLiteral("0x4"));
+    QStringList sorted = allZero.files;
+    sorted.sort();
+    QCOMPARE(sorted, files);
 }
 
 void TestCasual::statsStringFormatAndOrder()
@@ -461,7 +501,7 @@ void TestCasual::nonCasualModeNeverTouchesHistory()
 
     AppConfig config_viewer(casualConfig({dir.path()}));
     ImageViewer viewer(config_viewer);
-    viewer.loadImages(QStringList{image});
+    viewer.showImages(QStringList{image});
     QVERIFY(!QFile::exists(historyPath()));
 }
 
