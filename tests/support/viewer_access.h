@@ -13,16 +13,16 @@
 struct ViewerTestAccess {
     static QStringList images(const ImageViewer &v) { return v.images; }
     static int currentIndex(const ImageViewer &v) { return v.currentImageIndex; }
-    static QString statusText(const ImageViewer &v) { return v.infoLabelRight->text(); }
-    static QString leftText(const ImageViewer &v) { return v.infoLabelLeft->text(); }
+    static QString statusText(const ImageViewer &v) { return v.bottomBar->statusLabel()->text(); }
+    static QString leftText(const ImageViewer &v) { return v.bottomBar->leftLabel()->text(); }
     static QString casualJsonPath(const ImageViewer &v) { return v.casualJsonPath; }
     static bool isCasualMode(const ImageViewer &v) { return v.isCasualMode; }
     static QPixmap originalPixmap(const ImageViewer &v) { return v.canvas->pixmap(); }
     static QLabel *imageLabel(const ImageViewer &v) { return v.canvas->label(); }
-    static QLabel *leftLabel(const ImageViewer &v) { return v.infoLabelLeft; }
-    static QLabel *rightLabel(const ImageViewer &v) { return v.infoLabelRight; }
+    static QLabel *leftLabel(const ImageViewer &v) { return v.bottomBar->leftLabel(); }
+    static QLabel *rightLabel(const ImageViewer &v) { return v.bottomBar->statusLabel(); }
     static QScrollArea *scrollArea(const ImageViewer &v) { return v.canvas; }
-    static QWidget *bottomBar(const ImageViewer &v) { return v.bottomBar; }
+    static BottomBar *bottomBar(const ImageViewer &v) { return v.bottomBar; }
     static ImageCanvas *canvas(const ImageViewer &v) { return v.canvas; }
     static ZoomModel::State zoomState(const ImageViewer &v) { return v.canvas->zoom().state(); }
     static double zoomLevel(const ImageViewer &v) { return v.canvas->zoom().level(); }

@@ -19,86 +19,20 @@ ImageViewer::ImageViewer(AppConfig &config) : config(config) {
     canvas = new ImageCanvas;
     mainLayout->addWidget(canvas);
 
-    bottomBar = new QWidget;
-    bottomBar->setFixedHeight(WaffleConstants::BottomBarHeight);
-    bottomBar->setStyleSheet(WaffleConstants::BottomBarStyle);
-    auto *bottomLayout = new QHBoxLayout(bottomBar);
-    bottomLayout->setContentsMargins(10, 0, 10, 0);
-
-    // Left info zone (between left edge and buttons)
-    infoLabelLeft = new QLabel;
-    infoLabelLeft->setStyleSheet(WaffleConstants::InfoLeftStyle);
-    infoLabelLeft->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    infoLabelLeft->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    infoLabelLeft->setMinimumWidth(0);
-    bottomLayout->addWidget(infoLabelLeft, 1);
-
-    // Center button zone
-    auto *buttonContainer = new QWidget;
-    auto *buttonLayout = new QHBoxLayout(buttonContainer);
-    buttonLayout->setContentsMargins(0, 0, 0, 0);
-    buttonLayout->setSpacing(10);
-
-    auto *btnPrev = new QPushButton("\u2190"); // left arrow
-    auto *btnNext = new QPushButton("\u2192"); // right arrow
-    auto *btnFit = new QPushButton("\u26f6");
-    auto *btnOne = new QPushButton("1:1");
-    auto *btnCopy = new QPushButton("\u2398");
-    auto *btnEdit = new QPushButton("\u270e"); // pencil icon
-    auto *btnDelete = new QPushButton("X");
-    
-    btnPrev->setFocusPolicy(Qt::NoFocus);
-    btnNext->setFocusPolicy(Qt::NoFocus);
-    btnFit->setFocusPolicy(Qt::NoFocus);
-    btnOne->setFocusPolicy(Qt::NoFocus);
-    btnCopy->setFocusPolicy(Qt::NoFocus);
-    btnEdit->setFocusPolicy(Qt::NoFocus);
-    btnDelete->setFocusPolicy(Qt::NoFocus);
-    
-    const QString btnStyle = WaffleConstants::ButtonStyle;
-    btnPrev->setStyleSheet(btnStyle);
-    btnNext->setStyleSheet(btnStyle);
-    btnFit->setStyleSheet(btnStyle);
-    btnOne->setStyleSheet(btnStyle);
-    btnCopy->setStyleSheet(btnStyle);
-    btnEdit->setStyleSheet(btnStyle);
-    btnDelete->setStyleSheet(btnStyle);
-
-    buttonLayout->addWidget(btnPrev);
-    buttonLayout->addWidget(btnFit);
-    buttonLayout->addWidget(btnOne);
-    buttonLayout->addWidget(btnCopy);
-    buttonLayout->addWidget(btnEdit);
-    buttonLayout->addWidget(btnDelete);
-    buttonLayout->addWidget(btnNext);
-
-    buttonContainer->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
-    bottomLayout->addWidget(buttonContainer, 0, Qt::AlignCenter);
-
-    // Right info zone (between buttons and right edge)
-    infoLabelRight = new QLabel;
-    infoLabelRight->setStyleSheet(WaffleConstants::InfoRightStyle);
-    infoLabelRight->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    infoLabelRight->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    infoLabelRight->setMinimumWidth(0);
-    bottomLayout->addWidget(infoLabelRight, 1, Qt::AlignCenter);
-    
+    // Button table: text, object name, handler - exactly this order.
+    bottomBar = new BottomBar({
+        {QString::fromUtf8("\u2190"), QStringLiteral("previousButton"), [this]() { previousImage(); }},
+        {QString::fromUtf8("\u26f6"), QStringLiteral("fitButton"), [this]() { setZoomState(ZoomModel::State::Fit); }},
+        {QStringLiteral("1:1"), QStringLiteral("oneButton"), [this]() { setZoomState(ZoomModel::State::One); }},
+        {QString::fromUtf8("\u2398"), QStringLiteral("copyButton"), [this]() { copyImage(); }},
+        {QString::fromUtf8("\u270e"), QStringLiteral("editButton"), [this]() { editImage(); }},
+        {QStringLiteral("X"), QStringLiteral("deleteButton"), [this]() { deleteImage(); }},
+        {QString::fromUtf8("\u2192"), QStringLiteral("nextButton"), [this]() { nextImage(); }},
+    });
     mainLayout->addWidget(bottomBar);
 
     connect(canvas, &ImageCanvas::zoomChanged, this, &ImageViewer::updateInfoDisplay);
     connect(canvas, &ImageCanvas::contextMenuRequested, this, &ImageViewer::showContextMenu);
-
-    connect(btnPrev, &QPushButton::clicked, this, &ImageViewer::previousImage);
-    connect(btnNext, &QPushButton::clicked, this, &ImageViewer::nextImage);
-    connect(btnFit, &QPushButton::clicked, this, [this]() {
-        setZoomState(ZoomModel::State::Fit);
-    });
-    connect(btnOne, &QPushButton::clicked, this, [this]() {
-        setZoomState(ZoomModel::State::One);
-    });
-    connect(btnCopy, &QPushButton::clicked, this, &ImageViewer::copyImage);
-    connect(btnEdit, &QPushButton::clicked, this, &ImageViewer::editImage);
-    connect(btnDelete, &QPushButton::clicked, this, &ImageViewer::deleteImage);
 
 }
 
@@ -353,7 +287,7 @@ void ImageViewer::wheelEvent(QWheelEvent *event) {
 }
 
 void ImageViewer::setStatus(const QString &text) {
-    infoLabelRight->setText(text);
+    bottomBar->setStatus(text);
 }
 
 void ImageViewer::updateFullscreenUi() {
@@ -369,8 +303,8 @@ void ImageViewer::setZoomState(ZoomModel::State state) {
 
 void ImageViewer::updateInfoDisplay() {
     if (canvas->pixmap().isNull()) {
-        infoLabelLeft->clear();
-        infoLabelRight->clear();
+        bottomBar->setLeftText(QString());
+        bottomBar->setStatus(QString());
         return;
     }
 
@@ -383,7 +317,7 @@ void ImageViewer::updateInfoDisplay() {
     const QString zoomStr = QString("%1x").arg(actualZoom, 0, 'f', 3);
     const QString resolutionStr = QString("%1 x %2").arg(canvas->pixmap().width()).arg(canvas->pixmap().height());
 
-    infoLabelLeft->setText(QString("%1   %2   %3").arg(indexStr, zoomStr, resolutionStr));
+    bottomBar->setLeftText(QString("%1   %2   %3").arg(indexStr, zoomStr, resolutionStr));
 }
 
 void ImageViewer::showContextMenu(const QPoint &globalPos) {

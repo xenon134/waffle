@@ -24,18 +24,10 @@ QString makeConfig()
     return path;
 }
 
-// Toolbar buttons in layout order.
+// Toolbar buttons in table order.
 QList<QPushButton *> toolbarButtons(ImageViewer &viewer)
 {
-    QList<QPushButton *> buttons;
-    QWidget *bar = ViewerTestAccess::bottomBar(viewer);
-    auto *bottomLayout = qobject_cast<QHBoxLayout *>(bar->layout());
-    QWidget *container = bottomLayout->itemAt(1)->widget();
-    auto *buttonLayout = qobject_cast<QHBoxLayout *>(container->layout());
-    for (int i = 0; i < buttonLayout->count(); ++i)
-        if (auto *button = qobject_cast<QPushButton *>(buttonLayout->itemAt(i)->widget()))
-            buttons << button;
-    return buttons;
+    return ViewerTestAccess::bottomBar(viewer)->buttons();
 }
 
 QPushButton *buttonWithText(ImageViewer &viewer, const QString &text)

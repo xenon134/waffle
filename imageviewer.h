@@ -26,6 +26,7 @@
 #include <random>
 
 #include "appconfig.h"
+#include "bottombar.h"
 #include "imagecanvas.h"
 #include "imagelist.h"
 #include "platform.h"
@@ -35,12 +36,7 @@
 namespace WaffleConstants {
 inline constexpr int DefaultWindowWidth = 1043;
 inline constexpr int DefaultWindowHeight = 600;
-inline constexpr int BottomBarHeight = 50;
 inline const QString BackgroundStyle = QStringLiteral("background-color: #eef3fa; color: black;");
-inline const QString BottomBarStyle = QStringLiteral("background-color: #EEF3FA; color: white;");
-inline const QString ButtonStyle = QStringLiteral("background-color: #fff; color: black; border: 1px solid #cccccc; padding: 5px 15px; border-radius: 3px;");
-inline const QString InfoLeftStyle = QStringLiteral("font-family: 'Courier New', monospace; color: black; font-size: 18px;");
-inline const QString InfoRightStyle = QStringLiteral("color: black; font-size: 18px;");
 } // namespace WaffleConstants
 
 class ImageViewer : public QWidget {
@@ -103,9 +99,7 @@ private:
     void showContextMenu(const QPoint &globalPos);
 
     ImageCanvas *canvas = nullptr;
-    QWidget *bottomBar = nullptr;
-    QLabel *infoLabelLeft = nullptr;
-    QLabel *infoLabelRight = nullptr;
+    BottomBar *bottomBar = nullptr;
     QStringList images;
     int currentImageIndex = 0;
     AppConfig &config;
