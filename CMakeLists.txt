@@ -5,16 +5,13 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 if(MSVC)
-    add_compile_options(/Zc:__cplusplus /permissive-)
+    add_compile_options(/Zc:__cplusplus /permissive- /W4)
+else()
+    add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-find_package(Qt6 COMPONENTS Widgets QUIET)
-if(NOT Qt6_FOUND)
-    find_package(Qt5 COMPONENTS Widgets REQUIRED)
-    set(QT_VERSION_MAJOR 5)
-else()
-    set(QT_VERSION_MAJOR 6)
-endif()
+# Qt 6 only (the code uses Qt6-only APIs such as the by-value QLabel::pixmap()).
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
 
 set(CMAKE_AUTOMOC ON)
 
@@ -46,7 +43,7 @@ add_library(waffle_core STATIC
     startup.cpp startup.h
 )
 target_include_directories(waffle_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(waffle_core PUBLIC Qt${QT_VERSION_MAJOR}::Widgets)
+target_link_libraries(waffle_core PUBLIC Qt6::Widgets)
 
 add_executable(waffle WIN32 main.cpp)
 target_link_libraries(waffle PRIVATE waffle_core)
