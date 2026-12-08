@@ -74,7 +74,7 @@ private slots:
     void quirk_Q02_singleFileSwappedToFront();
     void quirk_Q03_multipleArgumentsVerbatim();
     void quirk_Q04_plusZoomsOutMinusZoomsInTopLeftAnchor();
-    void quirk_Q05_wheelStepSignOnlyNoMaximum();
+    void quirk_Q05_wheelStepSignOnlyAndMaxZoom();
     void quirk_Q06_smallImageAnchorApproximate();
     void quirk_Q07_fitUpscalesAndZoomIsDisplayedWidth();
     void quirk_Q08_deleteKeepsEntry();
@@ -161,7 +161,7 @@ void TestQuirks::quirk_Q04_plusZoomsOutMinusZoomsInTopLeftAnchor()
     QVERIFY(ViewerTestAccess::zoomLevel(viewer) < zoomedIn);
 }
 
-void TestQuirks::quirk_Q05_wheelStepSignOnlyNoMaximum()
+void TestQuirks::quirk_Q05_wheelStepSignOnlyAndMaxZoom()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -186,9 +186,9 @@ void TestQuirks::quirk_Q05_wheelStepSignOnlyNoMaximum()
                            Qt::NoModifier, Qt::NoScrollPhase, false);
     QApplication::sendEvent(viewport, &horizontal);
     QCOMPARE(ViewerTestAccess::zoomLevel(viewer), before);
-    // No maximum clamp.
+    // Maximum clamp: min(viewport width, height) / 1px.
     for (int i = 0; i < 100; ++i) UiDriver::sendWheel(viewport, QPoint(2, 2), 120);
-    QVERIFY(ViewerTestAccess::zoomLevel(viewer) > 1000.0);
+    QCOMPARE(ViewerTestAccess::zoomLevel(viewer), ZoomModel::maxLevel(viewport->size()));
 }
 
 void TestQuirks::quirk_Q06_smallImageAnchorApproximate()

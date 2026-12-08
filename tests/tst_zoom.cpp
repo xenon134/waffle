@@ -58,7 +58,8 @@ private slots:
     void wheelOverViewerZooms();
     void wheelAnchorInvariant();
     void wheelSmallImageKeepsScrollAtZero();
-    void unboundedZoomOnTinyImage();
+    void maxZoomOnTinyImage();
+    void maxZoomShrinksWithViewport();
 
     // keyboard zoom (Q04)
     void keyboardZoomIsInvertedAndAnchorsTopLeft();
@@ -335,7 +336,7 @@ void TestZoom::wheelSmallImageKeepsScrollAtZero()
     QCOMPARE(vBar->value(), 0);
 }
 
-void TestZoom::unboundedZoomOnTinyImage()
+void TestZoom::maxZoomOnTinyImage()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -346,8 +347,36 @@ void TestZoom::unboundedZoomOnTinyImage()
 
     QWidget *viewport = ViewerTestAccess::scrollArea(viewer)->viewport();
     for (int i = 0; i < 100; ++i) UiDriver::sendWheel(viewport, QPoint(2, 2), 120);
-    // Q05: no maximum clamp.
-    QVERIFY(ViewerTestAccess::zoomLevel(viewer) > 1000.0);
+
+    // Maximum zoom = min(viewport width, height) / 1px.
+    const QSize viewportSize = viewport->size();
+    const double expectedMax = ZoomModel::maxLevel(viewportSize);
+    QVERIFY(expectedMax > 1.0);
+    QCOMPARE(ViewerTestAccess::zoomLevel(viewer), expectedMax);
+    // Further zoom-in is a no-op.
+    UiDriver::sendWheel(viewport, QPoint(2, 2), 120);
+    QCOMPARE(ViewerTestAccess::zoomLevel(viewer), expectedMax);
+}
+
+void TestZoom::maxZoomShrinksWithViewport()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    AppConfig config_viewer(makeConfig());
+    ImageViewer viewer(config_viewer);
+    showViewer(viewer, Fixtures::solidPng(dir.path(), 4, 4));
+    ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
+
+    QWidget *viewport = ViewerTestAccess::scrollArea(viewer)->viewport();
+    for (int i = 0; i < 100; ++i) UiDriver::sendWheel(viewport, QPoint(2, 2), 120);
+    const double zoomedOut = ViewerTestAccess::zoomLevel(viewer);
+    QCOMPARE(zoomedOut, ZoomModel::maxLevel(viewport->size()));
+
+    // Shrink the viewport: the current maximum shrinks with it.
+    viewer.resize(viewer.width() / 2, viewer.height() / 2);
+    QCoreApplication::processEvents();
+    QVERIFY(ViewerTestAccess::zoomLevel(viewer) < zoomedOut);
+    QCOMPARE(ViewerTestAccess::zoomLevel(viewer), ZoomModel::maxLevel(viewport->size()));
 }
 
 // -------------------------------------------------------------------- keyboard

@@ -29,6 +29,11 @@ public:
     // 1/min(width,height); direction 0 leaves the level alone.
     static double nextLevel(double oldZoom, int direction, const QSize &imageSize);
 
+    // Maximum zoom level for a viewport: min(viewport width, height) / 1px,
+    // i.e. one original pixel may grow to fill the smaller viewport side.
+    // Never below 1. The caller clamps the result of nextLevel to this.
+    static double maxLevel(const QSize &viewport);
+
     // Scale factor for Fit: min of the two ratios (may exceed 1 - Fit upscales).
     static double fitScale(const QSize &imageSize, const QSize &viewport);
 

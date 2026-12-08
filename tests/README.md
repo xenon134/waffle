@@ -102,6 +102,13 @@ catalog in the Test Plan.
 Status of the (verify) items and other discrepancies found while writing the
 tests - the code won:
 
+- **Q05 maximum zoom clamp (user change):** the plan pinned "no maximum", but
+  zoom is now capped at `min(viewportWidth, viewportHeight) / 1px`. The test
+  `quirk_Q05_wheelStepSignOnlyAndMaxZoom` was renamed and re-pinned;
+  `unboundedZoomOnTinyImage` is now `maxZoomOnTinyImage`. `ZoomModel::maxLevel`
+  computes it; `ImageWidget` viewport rendering keeps memory bounded
+  independently of this *zoom* cap.
+
 - **Suffix set (T1)**: the plan predicted 35 entries; `isSupportedImageSuffix`
   has **34** (`jpg jpeg jpe jfif png gif webp bmp dib ico tiff tif svg svgz heic
   heif avif tga psd dng hdr exr jp2 j2k jpx jpm mj2 pnm pbm pgm ppm xbm xpm dds`).

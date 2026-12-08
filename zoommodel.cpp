@@ -39,6 +39,13 @@ double ZoomModel::nextLevel(double oldZoom, int direction, const QSize &imageSiz
     return oldZoom; // direction 0: no change (the caller keeps its state)
 }
 
+double ZoomModel::maxLevel(const QSize &viewport)
+{
+    // One original pixel can be scaled up to span the viewport's smaller side.
+    const int smallerSide = std::min(viewport.width(), viewport.height());
+    return std::max(1.0, double(smallerSide));
+}
+
 double ZoomModel::fitScale(const QSize &imageSize, const QSize &viewport)
 {
     if (imageSize.width() <= 0 || imageSize.height() <= 0) return 1.0;

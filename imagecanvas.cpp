@@ -8,6 +8,8 @@
 #include <QScrollBar>
 #include <QWheelEvent>
 
+#include <algorithm>
+
 ImageCanvas::ImageCanvas(QWidget *parent)
     : QScrollArea(parent)
 {
@@ -72,8 +74,10 @@ void ImageCanvas::zoomAt(int direction, const QPoint &viewportPos)
     const QPoint oldScroll(horizontalScrollBar()->value(), verticalScrollBar()->value());
     const QPointF imagePos = QPointF(viewportPos + oldScroll) / oldZoom;
 
-    const double newLevel = ZoomModel::nextLevel(oldZoom, direction, m_originalPixmap.size());
+    double newLevel = ZoomModel::nextLevel(oldZoom, direction, m_originalPixmap.size());
     if (direction == 0) return;
+    // No maximum below; cap zoom at min(viewport width, height) / 1px.
+    newLevel = std::min(newLevel, ZoomModel::maxLevel(viewport()->size()));
 
     m_zoom.setState(ZoomModel::State::Custom);
     m_zoom.setLevel(newLevel);
@@ -82,6 +86,20 @@ void ImageCanvas::zoomAt(int direction, const QPoint &viewportPos)
     const QPoint scroll = ZoomModel::anchoredScroll(imagePos, newLevel, viewportPos);
     horizontalScrollBar()->setValue(scroll.x());
     verticalScrollBar()->setValue(scroll.y());
+}
+
+void ImageCanvas::resizeEvent(QResizeEvent *event)
+{
+    QScrollArea::resizeEvent(event);
+    // The maximum zoom follows the viewport size; re-clamp a custom zoom when
+    // the viewport shrinks past the previously allowed maximum.
+    if (m_zoom.state() == ZoomModel::State::Custom) {
+        const double maxLevel = ZoomModel::maxLevel(viewport()->size());
+        if (m_zoom.level() > maxLevel) {
+            m_zoom.setLevel(maxLevel);
+            updateImage();
+        }
+    }
 }
 
 bool ImageCanvas::eventFilter(QObject *obj, QEvent *event)
