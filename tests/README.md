@@ -121,6 +121,18 @@ tests - the code won:
   updated. `quirk_Q19_f11UnboundAndNoReloadButton` still holds: the *app*
   doesn't bind F11; the button calls `showFullScreen`/`showNormal`, which your
   window manager's F11 mirrors.
+- **Checkerboard + pictures_library (user change):** transparent images are
+  composited on a checkerboard of `#DBFFFF`/`#FFE2F3` with 1px squares in
+  *source* pixels: `ImageWidget::setImage` builds a same-size pixmap once per
+  load from a cached 2x2 tile (instead of the old per-paint white fill), and
+  `paintEvent` draws it under the image with the same scale/transform.
+  `alphaCompositedOnWhite` became `alphaCompositedOnCheckerboard` and pins the
+  exact backing pixels and blend. Casual browsing now loads the
+  `pictures_library` config key - a semicolon-separated list of *pathnames*
+  (files and/or folders, expanded by `expandPictureLibraryPaths`); the legacy
+  `casualDirectories` key still works when `pictures_library` is empty, and
+  both empty fall back to the platform defaults. The `casual_browsing_mode`
+  branch is retired: this code now lives on `main` only.
 
 - **Suffix set (T1)**: the plan predicted 35 entries; `isSupportedImageSuffix`
   has **34** (`jpg jpeg jpe jfif png gif webp bmp dib ico tiff tif svg svgz heic

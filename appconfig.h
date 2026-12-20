@@ -31,7 +31,12 @@ public:
     QString magickPath() const;
     QString deleteCommand() const;
     QString editorCommand() const;
-    QStringList casualDirectories() const;
+    // The user's picture library: a semicolon-separated list of pathnames
+    // (image files and/or folders) loaded when launched with no arguments.
+    // The legacy "casualDirectories" key is honored when "pictures_library"
+    // is unset/empty; both empty fall back to the platform defaults.
+    QStringList picturesLibrary() const;
+    QStringList casualDirectories() const; // legacy alias for picturesLibrary()
 
     // Saved window geometry. Missing keys fall back to `fallbackPosition` and
     // `fallbackSize`; -1 values are kept as-is (the caller treats all four -1
@@ -58,7 +63,8 @@ namespace ConfigKeys {
 inline constexpr const char *MagickPath = "magickPath";
 inline constexpr const char *DeleteCommand = "deleteCommand";
 inline constexpr const char *EditorCommand = "editorCommand";
-inline constexpr const char *CasualDirectories = "casualDirectories";
+inline constexpr const char *CasualDirectories = "casualDirectories"; // legacy, see picturesLibrary()
+inline constexpr const char *PicturesLibrary = "pictures_library";
 inline constexpr const char *WindowPosX = "WindowPosX";
 inline constexpr const char *WindowPosY = "WindowPosY";
 inline constexpr const char *Width = "Width";

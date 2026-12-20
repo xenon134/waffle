@@ -83,12 +83,9 @@ void ImageViewer::startCasualBrowsing()
     casualJsonPath = Platform::casualHistoryPath();
     qCDebug(waffleCasualLog) << "History file:" << casualJsonPath;
 
-    QStringList foundFiles;
-    const QStringList dirs = config.casualDirectories();
-    qCDebug(waffleCasualLog) << "Scanning" << dirs.size() << "directories";
-    for (const QString &d : dirs) {
-        foundFiles << listImageFiles(d);
-    }
+    const QStringList library = config.picturesLibrary();
+    qCDebug(waffleCasualLog) << "Scanning" << library.size() << "picture library paths";
+    const QStringList foundFiles = expandPictureLibraryPaths(library);
     qCDebug(waffleCasualLog) << "Found" << foundFiles.size() << "files";
 
     const CasualHistory history(casualJsonPath);

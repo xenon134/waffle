@@ -20,12 +20,24 @@
 
 namespace {
 
-// Unique config file inside the temp root, with casualDirectories set.
+// Unique config file inside the temp root, with pictures_library set.
 QString casualConfig(const QStringList &directories)
 {
     static int counter = 0;
     const QString path = QDir(waffleTestEnvironment().tempPath())
                              .filePath(QString("casual-%1.ini").arg(++counter));
+    QSettings settings(path, QSettings::IniFormat);
+    settings.setValue("pictures_library", directories.join(QLatin1Char(';')));
+    settings.sync();
+    return path;
+}
+
+// Same again, but through the legacy casualDirectories key.
+QString legacyCasualConfig(const QStringList &directories)
+{
+    static int counter = 0;
+    const QString path = QDir(waffleTestEnvironment().tempPath())
+                             .filePath(QString("casual-legacy-%1.ini").arg(++counter));
     QSettings settings(path, QSettings::IniFormat);
     settings.setValue("casualDirectories", directories.join(QLatin1Char(';')));
     settings.sync();
@@ -89,6 +101,8 @@ private slots:
     void statsStringFormatAndOrder();
     void noCasualImagesFound();
     void duplicateDirectoriesProduceDuplicates();
+    void libraryEntryMayBeAFile();
+    void legacyCasualDirectoriesKeyStillWorks();
     void scanIsNonRecursive();
     void historyKeysWithoutFilesAreIgnored();
 
@@ -263,6 +277,40 @@ void TestCasual::duplicateDirectoriesProduceDuplicates()
     ImageViewer viewer(config_viewer);
     startCasual(viewer);
     QCOMPARE(ViewerTestAccess::images(viewer).size(), 4);
+}
+
+void TestCasual::libraryEntryMayBeAFile()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QStringList inDir = makeImages(dir.path(), 2);
+    QTemporaryDir other;
+    QVERIFY(other.isValid());
+    const QString single = Fixtures::quadrantPng(other.path(), "single.png");
+
+    // A file pathname is loaded directly; a folder is scanned; a missing
+    // pathname contributes nothing.
+    AppConfig config_viewer(casualConfig({single, dir.path(), QDir(dir.path()).filePath("missing.png")}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
+    QStringList images = ViewerTestAccess::images(viewer);
+    images.sort();
+    QStringList expected = inDir;
+    expected << single;
+    expected.sort();
+    QCOMPARE(images, expected);
+}
+
+void TestCasual::legacyCasualDirectoriesKeyStillWorks()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    makeImages(dir.path(), 2);
+
+    AppConfig config_viewer(legacyCasualConfig({dir.path()}));
+    ImageViewer viewer(config_viewer);
+    startCasual(viewer);
+    QCOMPARE(ViewerTestAccess::images(viewer).size(), 2);
 }
 
 void TestCasual::scanIsNonRecursive()

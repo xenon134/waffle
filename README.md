@@ -8,8 +8,8 @@ A high-performance, lightweight Qt 6 image viewer designed for speed and smooth 
 - **Multi-format Support**: Native support for common formats (JPG, PNG, BMP, etc.) and extended support for HEIC, AVIF, JP2, and more via ImageMagick.
 - **Quick Actions**: Integrated buttons for copying to clipboard, opening the image in the system editor, and deleting to the recycle bin/trash.
 - **Smart Proxying**: Automatically converts heavier formats to temporary PNGs and caches them by content hash for instant re-loading.
-- **RGBA Support**: Automatically composites transparent images onto a clean white background.
-- **Casual Browsing**: Launch without arguments to browse a shuffled folder weighted toward your least-viewed pictures.
+- **RGBA Support**: Automatically composites transparent images onto a checkerboard (`#DBFFFF` / `#FFE2F3`, one square per original pixel, built once per load).
+- **Casual Browsing**: Launch without arguments to browse your `pictures_library` (files and/or folders from the config), shuffled and weighted toward your least-viewed pictures.
 
 ## Usage
 
@@ -71,7 +71,7 @@ The application reads `config.ini` from the executable's directory, or from the 
 magickPath=
 deleteCommand=
 editorCommand=
-casualDirectories=
+pictures_library=
 ```
 
 | Key | Purpose | Windows default | Linux default |
@@ -79,7 +79,7 @@ casualDirectories=
 | `magickPath` | ImageMagick executable used for HEIC/HEIF/AVIF/JP2 → PNG proxy conversion | `C:\Program Files\ImageMagick-7.1.1-Q16-HDRI\magick.exe` | `magick`, else `convert` from `PATH` |
 | `deleteCommand` | Program run by the `X` button / `Delete` key | `delet.exe` | `gio trash`, else `trash-put` |
 | `editorCommand` | Program run by the `✎` button / `E` key | `mspaint.exe` | `xdg-open` |
-| `casualDirectories` | Semicolon-separated folders scanned in casual mode | `D:/deep/Pictures;D:/deep/Pictures/memes` | the XDG Pictures folder and its `memes` subfolder |
+| `pictures_library` | Semicolon-separated pathnames (image files and/or folders) loaded in casual mode; folders are scanned non-recursively, missing/unsupported entries skipped. The legacy `casualDirectories` key is honored when this is empty | `D:/deep/Pictures;D:/deep/Pictures/memes` | the XDG Pictures folder and its `memes` subfolder |
 | `WindowPosX`, `WindowPosY`, `Width`, `Height` | Saved window geometry; written automatically on close (`-1` × 4 means "start maximized") | | |
 
 The config file is rewritten by Qt's `QSettings` when the window closes, so **comments in it are
@@ -92,8 +92,9 @@ deleting permanently. Set `deleteCommand` (e.g. `deleteCommand=rm`) to pick your
 ### Casual browsing
 Images are ordered by ascending view count and shuffled within each count, so pictures you have
 seen least appear first. View counts are stored in `casual_browsing_mode_images.json`
-(`%APPDATA%\imager\` on Windows, `~/.local/share/waffle/imager/` on Linux). The scan is not
-recursive; list several folders with `casualDirectories` if needed.
+(`%APPDATA%\imager\` on Windows, `~/.local/share/waffle/imager/` on Linux). Folder scans are not
+recursive; list individual files or several folders with `pictures_library` if needed (example:
+`pictures_library=C:/Photos;D:/deep/Pictures/memes/funny.png`).
 
 ## Architecture
 The application logic is the `waffle_core` static library; the `waffle` executable is only
@@ -104,13 +105,13 @@ The application logic is the `waffle_core` static library; the `waffle` executab
 | `main.cpp` | QApplication, config, window, startup arguments, exec |
 | `appconfig.h/.cpp` | The single `QSettings` owner: typed getters, geometry, key constants |
 | `startup.h/.cpp` | `resolveStartupImages`, `computeStartupGeometry` |
-| `imagelist.h/.cpp` | `listImageFiles` |
+| `imagelist.h/.cpp` | `listImageFiles`, `expandPictureLibraryPaths` |
 | `imageformats.h/.cpp` | supported suffixes and the ImageMagick proxy set |
 | `imageloader.h/.cpp` | MD5 proxy cache + ImageMagick conversion + `QPixmap::load` |
 | `casualhistory.h/.cpp` | History load/increment and the pure browsing order |
 | `zoommodel.h/.cpp` | Pure zoom state and math |
 | `imagecanvas.h/.cpp` | Scroll area + image widget: sizing, pan, wheel, context menu |
-| `imagewidget.h/.cpp` | Paints only the exposed rectangle scaled on demand; memory stays viewport-sized at any zoom; alpha composited on white |
+| `imagewidget.h/.cpp` | Paints only the exposed rectangle scaled on demand; memory stays viewport-sized at any zoom; alpha composited on a once-per-load source-size checkerboard |
 | `bottombar.h/.cpp` | Info labels and the data-driven button row |
 | `fileactions.h/.cpp` | Clipboard, download, delete orchestration, `DialogProvider` |
 | `messages.h` | Every user-visible message, once |

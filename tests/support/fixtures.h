@@ -35,13 +35,14 @@ inline QString quadrantPng(const QString &dir, const QString &name = QStringLite
     return path;
 }
 
-// 4x4 ARGB PNG: (0,0) fully transparent, (1,0) half-transparent red, rest opaque blue.
+// 4x4 ARGB PNG: (0,0) and (0,1) fully transparent, (1,0) half-transparent red, rest opaque blue.
 inline QString alphaPng(const QString &dir, const QString &name = QStringLiteral("alpha.png"))
 {
     QImage image(4, 4, QImage::Format_ARGB32);
     image.fill(QColor(0, 0, 255, 255));
     image.setPixelColor(0, 0, QColor(0, 0, 0, 0));
     image.setPixelColor(1, 0, QColor(255, 0, 0, 128));
+    image.setPixelColor(0, 1, QColor(0, 0, 0, 0));
     const QString path = QDir(dir).filePath(name);
     image.save(path, "PNG");
     return path;

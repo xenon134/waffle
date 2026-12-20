@@ -98,7 +98,7 @@ QString desktopDirectory()
 QStringList defaultCasualDirectories()
 {
 #ifdef Q_OS_WIN
-    // Preserves the personal Windows setup; override with casualDirectories.
+    // Preserves the personal Windows setup; override with pictures_library.
     return {QStringLiteral("D:/deep/Pictures"), QStringLiteral("D:/deep/Pictures/memes")};
 #else
     QString pictures = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);

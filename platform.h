@@ -48,8 +48,9 @@ DeleteOutcome deleteFile(const QString &filePath, const QString &deleteCommand);
 // Writable directory for downloads and scratch files. Never empty.
 QString desktopDirectory();
 
-// Default directories scanned by casual browsing mode (launching with no
-// arguments), in scan order. Overridable with the "casualDirectories" key.
+// Default pathnames scanned by casual browsing mode (launching with no
+// arguments), in scan order. Overridable with the "pictures_library" config
+// key (the legacy "casualDirectories" key is also honored).
 QStringList defaultCasualDirectories();
 
 // Path of the casual-browsing view-count history. A non-empty APPDATA wins

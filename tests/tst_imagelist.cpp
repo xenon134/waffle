@@ -54,6 +54,8 @@ private slots:
     void nonRecursive();
     void fiveThousandFilesUnderTwoSeconds();
     void realTestfilesDirectory();
+    void expandLibraryFilesDirsAndMissing();
+    void expandLibrarySkipsUnsupportedAndKeepsDuplicates();
 
     // ---- resolveStartupImages ----
     void noArgumentsGivesEmpty();
@@ -234,6 +236,35 @@ void TestImageList::realTestfilesDirectory()
                             "test09.gif", "test10.webp", "test11.bmp", "test12.dib", "test14.tiff",
                             "test15.tif", "test16.heic", "test17.heif", "test19.avif", "test20.tga",
                             "test25.jp2", "test26.j2k", "test27.jpx", "test30.pnm"}));
+}
+
+void TestImageList::expandLibraryFilesDirsAndMissing()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QVERIFY(QDir(dir.path()).mkdir("pics"));
+    const QString pics = QDir(dir.path()).filePath("pics");
+    makeFile(pics, "a.png");
+    makeFile(pics, "b.jpg");
+    makeFile(pics, "c.txt");
+    const QString single = makeFile(dir.path(), "single.png");
+    const QString missing = QDir(dir.path()).filePath("missing.png");
+
+    // Folder expanded (non-recursive, suffix-filtered), file kept as-is,
+    // missing path skipped; entry order preserved.
+    QCOMPARE(expandPictureLibraryPaths({single, pics, missing}),
+             QStringList({single, QDir(pics).absoluteFilePath("a.png"), QDir(pics).absoluteFilePath("b.jpg")}));
+}
+
+void TestImageList::expandLibrarySkipsUnsupportedAndKeepsDuplicates()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString text = makeFile(dir.path(), "note.txt");
+    const QString image = makeFile(dir.path(), "img.PNG");
+
+    QCOMPARE(expandPictureLibraryPaths({text, image, image}), QStringList({image, image}));
+    QCOMPARE(expandPictureLibraryPaths({}), QStringList());
 }
 
 // ------------------------------------------------------------ resolveStartupImages

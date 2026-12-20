@@ -1,5 +1,6 @@
 #include "appconfig.h"
 #include "imageviewer.h"
+#include "platform.h"
 #include "startup.h"
 
 #include "support/test_env.h"
@@ -52,6 +53,7 @@ private slots:
     void configPathList_data();
     void configPathList();
     void configPathListKeyCaseSensitivity();
+    void picturesLibraryPrecedence();
 
     // config path resolution
     void configPathResolution();
@@ -136,6 +138,29 @@ void TestConfig::configPathListKeyCaseSensitivity()
     // Probe result: QSettings INI keys are case-sensitive on Unix.
     QCOMPARE(config.pathList("key", QStringList{"def"}), QStringList{"def"});
     QCOMPARE(config.pathList("Key", QStringList{"def"}), QStringList{"x"});
+}
+
+void TestConfig::picturesLibraryPrecedence()
+{
+    // pictures_library wins over the legacy casualDirectories key.
+    {
+        const QString path = writeSettings({{"pictures_library", "/a;/b.png"}, {"casualDirectories", "/legacy"}});
+        AppConfig config(path);
+        QCOMPARE(config.picturesLibrary(), QStringList({QStringLiteral("/a"), QStringLiteral("/b.png")}));
+        QCOMPARE(config.casualDirectories(), config.picturesLibrary());
+    }
+    // Legacy key alone is still honored.
+    {
+        const QString path = writeSettings({{"casualDirectories", "/legacy"}});
+        AppConfig config(path);
+        QCOMPARE(config.picturesLibrary(), QStringList{QStringLiteral("/legacy")});
+    }
+    // Neither set: platform defaults.
+    {
+        const QString path = writeSettings({});
+        AppConfig config(path);
+        QCOMPARE(config.picturesLibrary(), Platform::defaultCasualDirectories());
+    }
 }
 
 // ----------------------------------------------------------- resolveConfigPath

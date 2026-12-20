@@ -7,6 +7,34 @@
 
 #include <algorithm>
 
+namespace {
+
+// 2x2 tile: (0,0)/(1,1) pale cyan, (1,0)/(0,1) pale pink. Created once and
+// tiled to fill a checkerboard the size of the image being shown.
+const QBrush &checkerboardBrush()
+{
+    static const QBrush brush = [] {
+        QPixmap tile(2, 2);
+        tile.fill(QColor(QStringLiteral("#DBFFFF")));
+        QPainter painter(&tile);
+        painter.fillRect(1, 0, 1, 1, QColor(QStringLiteral("#FFE2F3")));
+        painter.fillRect(0, 1, 1, 1, QColor(QStringLiteral("#FFE2F3")));
+        return QBrush(tile);
+    }();
+    return brush;
+}
+
+QPixmap makeCheckerboard(const QSize &size)
+{
+    QPixmap checkerboard(size);
+    QPainter painter(&checkerboard);
+    painter.setBrushOrigin(0, 0);
+    painter.fillRect(checkerboard.rect(), checkerboardBrush());
+    return checkerboard;
+}
+
+} // namespace
+
 ImageWidget::ImageWidget(QWidget *parent)
     : QWidget(parent)
 {
@@ -15,6 +43,10 @@ ImageWidget::ImageWidget(QWidget *parent)
 void ImageWidget::setImage(const QPixmap &image)
 {
     m_image = image;
+    // Built once per loaded image, at the image's own size: each checkerboard
+    // square is exactly one original pixel and scales with the image.
+    m_checkerboard = image.hasAlpha() ? makeCheckerboard(image.size()) : QPixmap();
+    if (!m_checkerboard.isNull()) m_checkerboard.setDevicePixelRatio(image.devicePixelRatio());
     m_message.clear();
     update();
 }
@@ -74,10 +106,9 @@ void ImageWidget::paintEvent(QPaintEvent *event)
     if (source.isEmpty()) return;
     const QRect target = targetRectForSource(source, m_displayedSize, m_image.size());
 
-    if (m_image.hasAlpha()) painter.fillRect(target, Qt::white);
-
     const double scale = double(m_displayedSize.width()) / m_image.width();
     painter.setRenderHint(QPainter::SmoothPixmapTransform,
                           ZoomModel::transform(scale) == Qt::SmoothTransformation);
+    if (!m_checkerboard.isNull()) painter.drawPixmap(target, m_checkerboard, source);
     painter.drawPixmap(target, m_image, source);
 }

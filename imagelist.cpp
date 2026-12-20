@@ -18,3 +18,16 @@ QStringList listImageFiles(const QString &path) {
     }
     return args;
 }
+
+QStringList expandPictureLibraryPaths(const QStringList &paths) {
+    QStringList result;
+    for (const QString &path : paths) {
+        const QFileInfo info(path);
+        if (info.isDir()) {
+            result << listImageFiles(path);
+        } else if (info.isFile() && isSupportedImageSuffix(info.suffix())) {
+            result << info.absoluteFilePath();
+        }
+    }
+    return result;
+}

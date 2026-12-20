@@ -12,7 +12,7 @@ At this point, a bug was discovered: when zooming in, the window itself was resi
 
 The updates were made to hide the scrollbars and ensure scrolling always triggered zooming. Qt::ScrollBarAlwaysOff. Additionally, a global scroll hook was established by setting an eventFilter on the QScrollArea's viewport. This intercepted any wheel events the scroll area would have handled natively, successfully diverting them to the custom wheelEvent to maintain zoom behavior regardless of image size.
 
-The moment the app boots, it pauses for 0 milliseconds—allowing the CPU to finish evaluating layout margins—and then fires updateImage() so the "Fit" scale maps perfectly to the physical window dimensions. main.cpp was updated to detect images with an alpha channel and automatically composite them onto a solid white background.
+The moment the app boots, it pauses for 0 milliseconds—allowing the CPU to finish evaluating layout margins—and then fires updateImage() so the "Fit" scale maps perfectly to the physical window dimensions. main.cpp was updated to detect images with an alpha channel and automatically composite them onto a source-size #DBFFFF/#FFE2F3 checkerboard (1px squares, built once per load).
 
 The buttons or scroll area were "stealing" the focus. This was fixed by setting setFocusPolicy(Qt::NoFocus) on all navigation buttons, zoom buttons, and the QScrollArea. This ensured the main ImageViewer window always retained keyboard focus, allowing keyPressEvent to trigger correctly even after user interaction with the UI.
 

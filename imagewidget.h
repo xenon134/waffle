@@ -21,6 +21,10 @@ public:
     void setImage(const QPixmap &image);
     QPixmap image() const { return m_image; }
 
+    // Checkerboard backdrop for transparent images: same size as the image,
+    // 1px squares, built once in setImage(). Null when the image has no alpha.
+    QPixmap checkerboard() const { return m_checkerboard; }
+
     // Text shown instead of the image (load errors). Empty clears it.
     void setMessage(const QString &message);
     QString message() const { return m_message; }
@@ -43,6 +47,7 @@ protected:
 
 private:
     QPixmap m_image;
+    QPixmap m_checkerboard;
     QSize m_displayedSize;
     QString m_message;
 };

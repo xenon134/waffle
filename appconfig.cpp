@@ -54,9 +54,17 @@ QString AppConfig::editorCommand() const
     return value(ConfigKeys::EditorCommand, Platform::defaultEditorCommand());
 }
 
+QStringList AppConfig::picturesLibrary() const
+{
+    const QStringList library = pathList(ConfigKeys::PicturesLibrary, QStringList());
+    if (!library.isEmpty()) return library;
+    // Legacy key, kept so existing configs keep working untouched.
+    return pathList(ConfigKeys::CasualDirectories, Platform::defaultCasualDirectories());
+}
+
 QStringList AppConfig::casualDirectories() const
 {
-    return pathList(ConfigKeys::CasualDirectories, Platform::defaultCasualDirectories());
+    return picturesLibrary();
 }
 
 AppConfig::GeometryValues AppConfig::windowGeometry(const QPoint &fallbackPosition,

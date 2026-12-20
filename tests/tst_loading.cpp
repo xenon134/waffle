@@ -98,7 +98,7 @@ private slots:
     void decodeFailureKeepsLeftLabel();
 
     // alpha
-    void alphaCompositedOnWhite();
+    void alphaCompositedOnCheckerboard();
     void alphaInFitAndCustom();
 
     // reload
@@ -281,7 +281,7 @@ void TestLoading::decodeFailureKeepsLeftLabel()
 
 // ------------------------------------------------------------------------ alpha
 
-void TestLoading::alphaCompositedOnWhite()
+void TestLoading::alphaCompositedOnCheckerboard()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -292,13 +292,22 @@ void TestLoading::alphaCompositedOnWhite()
     viewer.showImages({alpha});
     ViewerTestAccess::setZoomState(viewer, ZoomModel::State::One);
 
+    // The checkerboard is built once, at the image's own size, 1px squares.
+    const QImage checker = ViewerTestAccess::imageWidget(viewer)->checkerboard().toImage();
+    QCOMPARE(checker.size(), QSize(4, 4));
+    QCOMPARE(checker.pixelColor(0, 0), QColor(QStringLiteral("#DBFFFF")));
+    QCOMPARE(checker.pixelColor(1, 0), QColor(QStringLiteral("#FFE2F3")));
+    QCOMPARE(checker.pixelColor(0, 1), QColor(QStringLiteral("#FFE2F3")));
+    QCOMPARE(checker.pixelColor(1, 1), QColor(QStringLiteral("#DBFFFF")));
+
     const QImage shown = labelImage(viewer);
     QVERIFY(!shown.isNull());
-    QCOMPARE(shown.pixelColor(0, 0), QColor(Qt::white)); // fully transparent -> white
-    const QColor half = shown.pixelColor(1, 0);         // half-transparent red over white
+    QCOMPARE(shown.pixelColor(0, 0), QColor(QStringLiteral("#DBFFFF"))); // transparent -> cyan
+    QCOMPARE(shown.pixelColor(0, 1), QColor(QStringLiteral("#FFE2F3"))); // transparent -> pink
+    const QColor half = shown.pixelColor(1, 0); // half-transparent red over pink #FFE2F3
     QCOMPARE(half.red(), 255);
-    QVERIFY2(qAbs(half.green() - 127) <= 1, qPrintable(QString::number(half.green())));
-    QVERIFY2(qAbs(half.blue() - 127) <= 1, qPrintable(QString::number(half.blue())));
+    QVERIFY2(qAbs(half.green() - 113) <= 2, qPrintable(QString::number(half.green())));
+    QVERIFY2(qAbs(half.blue() - 121) <= 2, qPrintable(QString::number(half.blue())));
     QCOMPARE(shown.pixelColor(2, 0), QColor(0, 0, 255)); // opaque pixel unchanged
 }
 
@@ -329,8 +338,9 @@ void TestLoading::alphaInFitAndCustom()
                 QCOMPARE(shown.pixelColor(x, y).alpha(), 255);
     }
 
-    // An opaque JPEG is shown unchanged (no compositing needed).
+    // An opaque JPEG is shown unchanged (no checkerboard needed).
     viewer.showImages({jpeg});
+    QVERIFY(ViewerTestAccess::imageWidget(viewer)->checkerboard().isNull());
     QCOMPARE(labelImage(viewer).pixelColor(0, 0).alpha(), 255);
 }
 
