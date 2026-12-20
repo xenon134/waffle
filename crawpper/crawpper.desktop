@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Crawpper
+GenericName=Image Crop Tool
+Comment=Crop, straighten and resize images (Waffle Imager crop tool)
+Exec=crawpper %f
+Icon=crawpper
+Terminal=false
+Categories=Graphics;Photography;
+MimeType=image/png;image/jpeg;image/gif;image/webp;image/bmp;image/tiff;image/x-icon;image/svg+xml;
+Keywords=crop;image;photo;straighten;resize;
+StartupNotify=true
+StartupWMClass=crawpper
